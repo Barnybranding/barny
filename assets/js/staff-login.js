@@ -20,8 +20,14 @@ function friendlyAuthError(error) {
 
 function safeReturn(defaultPath = './index.html') {
   const requested = new URLSearchParams(location.search).get('returnTo');
-  if (!requested || requested.includes('://') || requested.startsWith('//')) return defaultPath;
-  return requested;
+  if (!requested) return defaultPath;
+  try {
+    const url = new URL(requested, location.href);
+    if (url.origin !== location.origin) return defaultPath;
+    return url.pathname + url.search + url.hash;
+  } catch (_) {
+    return defaultPath;
+  }
 }
 
 async function init() {
