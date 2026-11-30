@@ -14,16 +14,24 @@ const WEBHOOK_SECRET = Deno.env.get('NOTIFICATION_WEBHOOK_SECRET');
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
-  if (WEBHOOK_SECRET && req.headers.get('x-webhook-secret') !== WEBHOOK_SECRET) {
+  if (!WEBHOOK_SECRET || req.headers.get('x-webhook-secret') !== WEBHOOK_SECRET) {
     return json({ error: 'Unauthorized' }, 401);
   }
 
   try {
     const payload = await req.json();
-    const record = payload?.record;
+    const notificationId = payload?.record?.id;
+    if (!notificationId) return json({ ok: true, skipped: true });
+
+    // Re-read the notification instead of trusting the request body.
+    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+    const { data: record } = await admin
+      .from('notifications')
+      .select('recipient_user_id, title, body')
+      .eq('id', notificationId)
+      .maybeSingle();
     if (!record?.recipient_user_id) return json({ ok: true, skipped: true });
 
-    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
     const { data: userResp, error } = await admin.auth.admin.getUserById(record.recipient_user_id);
     if (error || !userResp?.user?.email) return json({ ok: true, skipped: true });
 

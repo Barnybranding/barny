@@ -30,11 +30,19 @@ Deno.serve(async (req) => {
     if (!ACTIONS.has(action) || !user_id) {
       return json({ error: 'action must be promote, demote or deactivate, and user_id is required' }, 400);
     }
-    if (user_id === user.id && action === 'deactivate') {
-      return json({ error: 'You cannot deactivate your own account' }, 400);
+    if (user_id === user.id && action !== 'promote') {
+      return json({ error: 'You cannot demote or deactivate your own account' }, 400);
     }
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+
+    const { data: target } = await admin.from('admin_users').select('role').eq('user_id', user_id).maybeSingle();
+    if (!target) return json({ error: 'That user is not a staff member' }, 404);
+
+    if (target.role === 'super_admin' && action !== 'promote') {
+      const { count } = await admin.from('admin_users').select('user_id', { count: 'exact', head: true }).eq('role', 'super_admin');
+      if ((count ?? 0) <= 1) return json({ error: 'At least one super admin must remain' }, 400);
+    }
 
     if (action === 'promote') {
       const { error } = await admin.from('admin_users').update({ role: 'super_admin' }).eq('user_id', user_id);

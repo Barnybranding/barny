@@ -7,6 +7,7 @@ import { corsHeaders, json } from '../_shared/cors.ts';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
+const SITE_URL = Deno.env.get('SITE_URL') || 'https://www.barny.online';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -31,14 +32,18 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
     const { data: invited, error: inviteErr } = await admin.auth.admin.inviteUserByEmail(email, {
-      data: { role: 'agent', full_name: full_name || '' }
+      data: { role: 'agent', full_name: full_name || '' },
+      redirectTo: `${SITE_URL}/account/reset-password.html?mode=update`
     });
     if (inviteErr) return json({ error: inviteErr.message }, 400);
 
     const { error: insertErr } = await admin
       .from('admin_users')
       .insert({ user_id: invited.user.id, role: 'agent' });
-    if (insertErr) return json({ error: insertErr.message }, 400);
+    if (insertErr) {
+      await admin.auth.admin.deleteUser(invited.user.id);
+      return json({ error: insertErr.message }, 400);
+    }
 
     return json({ ok: true, userId: invited.user.id, email });
   } catch (err) {
