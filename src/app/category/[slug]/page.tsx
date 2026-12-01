@@ -30,7 +30,7 @@ async function CategoryContent({ params }: Pick<PageProps<"/category/[slug]">, "
   return (
     <>
       <Breadcrumbs items={[{ name: "All categories", href: "/categories" }, { name: category.name, href: `/category/${category.slug}` }]} />
-      <h1 className="display mt-4 text-3xl">{category.name}</h1>
+      <h1 className="mt-4 text-3xl font-extrabold tracking-tight">{category.name}</h1>
       <p className="mt-2 max-w-2xl text-muted">
         {category.description ?? `${products.length} products. Add what you need to your quote cart and our team will confirm specifications and price.`}
       </p>

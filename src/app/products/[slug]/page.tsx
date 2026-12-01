@@ -62,7 +62,7 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
         <ProductGallery images={images} name={product.name} />
         <div>
           <p className="eyebrow">{product.categoryName}</p>
-          <h1 className="display mt-2 text-3xl sm:text-4xl">{product.name}</h1>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{product.name}</h1>
           <p className="mt-3 text-lg leading-relaxed text-muted">{product.shortDescription ?? product.description}</p>
           <p className="mt-4 text-xl font-bold text-plum">{priceLabel(product)}</p>
 
@@ -90,7 +90,7 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
 
           {product.specs.length > 0 && (
             <section className="mt-8" aria-labelledby="specs-heading">
-              <h2 id="specs-heading" className="display text-lg">Specifications</h2>
+              <h2 id="specs-heading" className="text-lg font-bold">Specifications</h2>
               <dl className="mt-3 divide-y divide-line rounded-[var(--radius-card)] border border-line bg-surface">
                 {product.specs.map((s) => (
                   <div key={s.label} className="grid grid-cols-3 gap-4 px-4 py-3 text-sm">
@@ -106,7 +106,7 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
 
       {related.length > 0 && (
         <section className="mt-16" aria-labelledby="related-heading">
-          <h2 id="related-heading" className="display text-2xl">More in {product.categoryName}</h2>
+          <h2 id="related-heading" className="text-2xl font-bold tracking-tight">More in {product.categoryName}</h2>
           <div className="mt-6"><ProductGrid products={related} /></div>
         </section>
       )}

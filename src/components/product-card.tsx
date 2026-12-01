@@ -6,9 +6,9 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   return (
     <Link
       href={`/products/${product.slug}`}
-      className="group flex h-full flex-col overflow-hidden border border-line bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-ink/25 hover:shadow-[var(--shadow-lift)]"
+      className="group card flex flex-col overflow-hidden transition-shadow hover:shadow-[0_8px_28px_rgb(29_27_34/0.12)]"
     >
-      <div className="relative aspect-square overflow-hidden bg-page">
+      <div className="relative aspect-square bg-page">
         {product.image ? (
           <Image
             src={product.image}
@@ -16,15 +16,16 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             fill
             priority={priority}
             sizes="(min-width: 1280px) 280px, (min-width: 768px) 30vw, 50vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (
           <div className="grid h-full place-items-center text-sm text-muted">No photo yet</div>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-2 border-t border-line p-4">
-        <h3 className="text-[15px] font-medium leading-snug text-ink">{product.name}</h3>
-        <p className="mt-auto text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">{priceLabel(product)}</p>
+      <div className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
+        <p className="text-[11px] font-medium uppercase tracking-wide text-muted">{product.categoryName.replace(/ Branding$/, "")}</p>
+        <h3 className="text-sm font-semibold leading-snug text-ink sm:text-base">{product.name}</h3>
+        <p className="mt-auto pt-2 text-sm font-semibold text-plum">{priceLabel(product)}</p>
       </div>
     </Link>
   );

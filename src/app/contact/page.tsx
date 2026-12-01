@@ -19,14 +19,14 @@ export default function ContactPage() {
   return (
     <div className="container-page max-w-4xl py-8">
       <Breadcrumbs items={[{ name: "Contact", href: "/contact" }]} />
-      <h1 className="display mt-4 text-3xl sm:text-4xl">Contact Barny Branding Co.</h1>
+      <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Contact Barny Branding Co.</h1>
       <p className="mt-4 text-lg leading-relaxed text-muted">
         Talk to our team about an order, a quotation, a custom branding project or a production update.
       </p>
       <ul className="mt-10 grid gap-5 md:grid-cols-3">
         {options.map(({ icon: Icon, title, detail, href, note }) => (
           <li key={title}>
-            <a href={href} className="card block h-full p-6 hover:shadow-[var(--shadow-lift)] hover:border-ink/25">
+            <a href={href} className="card block h-full p-6 hover:shadow-[0_8px_28px_rgb(29_27_34/0.12)]">
               <Icon className="size-6 text-plum" />
               <p className="mt-3 font-semibold">{title}</p>
               <p className="mt-1 font-semibold text-plum">{detail}</p>

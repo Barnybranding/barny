@@ -25,7 +25,7 @@ export function AccountLink() {
   const signedIn = useSignedIn();
   const href = signedIn ? "/account/dashboard.html" : "/account/login.html";
   return (
-    <a href={href} className="flex items-center gap-2 px-3 py-2 text-[13px] font-medium hover:text-plum">
+    <a href={href} className="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold hover:bg-page">
       <UserIcon />
       <span className="hidden lg:inline">{signedIn ? "My account" : "Sign in"}</span>
     </a>
@@ -35,7 +35,7 @@ export function AccountLink() {
 export function CartLink() {
   const count = useCartCount();
   return (
-    <Link href="/cart" className="relative flex items-center gap-2 px-3 py-2 text-[13px] font-medium hover:text-plum">
+    <Link href="/cart" className="relative flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold hover:bg-page">
       <CartIcon />
       <span className="hidden lg:inline">Quote cart</span>
       {count > 0 && (
