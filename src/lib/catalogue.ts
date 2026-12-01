@@ -146,6 +146,15 @@ export async function getFeaturedProducts(limit = 8) {
   return picks;
 }
 
+// One rail per category for the homepage: the first few products of each.
+export async function getCategoryRails(perRail = 10) {
+  const { categories, products } = await loadCatalogue();
+  return categories.map((category) => ({
+    category,
+    products: products.filter((p) => p.categoryId === category.id).slice(0, perRail),
+  }));
+}
+
 const SYNONYMS: Record<string, string[]> = {
   tee: ["t-shirt", "shirt"],
   tshirt: ["t-shirt"],

@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getCategories, getFeaturedProducts } from "@/lib/catalogue";
-import { ProductGrid } from "@/components/product-card";
+import { getCategoryRails } from "@/lib/catalogue";
+import { ProductCard } from "@/components/product-card";
+import { ProductRail } from "@/components/product-rail";
 import { ArrowRightIcon, BoxIcon, ChatIcon, CheckIcon, ClockIcon, PhoneIcon, SearchIcon } from "@/components/icons";
 import { SITE } from "@/lib/site";
 
 export default async function HomePage() {
-  const [categories, featured] = await Promise.all([getCategories(), getFeaturedProducts(8)]);
+  const rails = await getCategoryRails(10);
 
   return (
     <>
@@ -51,41 +52,41 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="container-page mt-12" aria-labelledby="categories-heading">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <h2 id="categories-heading" className="text-2xl font-bold tracking-tight">Shop by category</h2>
-            <p className="mt-1 text-sm text-muted">Branding for every kind of organisation and occasion.</p>
-          </div>
-          <Link href="/categories" className="hidden text-sm font-semibold text-plum hover:underline sm:inline">See all</Link>
-        </div>
-        <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-6">
-          {categories.slice(0, 12).map((c) => (
-            <li key={c.id}>
-              <Link href={`/category/${c.slug}`} className="group card block overflow-hidden">
-                <div className="relative aspect-[4/3] bg-page">
-                  {c.coverImage && (
-                    <Image src={c.coverImage} alt="" fill sizes="(min-width: 1024px) 200px, 50vw" className="object-cover transition-transform duration-300 group-hover:scale-[1.04]" />
-                  )}
-                </div>
-                <div className="p-3">
-                  <p className="text-sm font-semibold leading-snug">{c.name.replace(/ Branding$/, "")}</p>
-                  <p className="mt-0.5 text-xs text-muted">{c.productCount} products</p>
-                </div>
-              </Link>
+      <section className="container-page mt-10" aria-labelledby="categories-heading">
+        <h2 id="categories-heading" className="text-xl font-bold tracking-tight">Shop by category</h2>
+        <ul className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {rails.map(({ category }) => (
+            <li key={category.id} className="shrink-0">
+              <a href={`#cat-${category.slug}`} className="block rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium hover:border-plum hover:text-plum">
+                {category.name.replace(/ Branding$/, "")}
+              </a>
             </li>
           ))}
         </ul>
-        <Link href="/categories" className="btn-secondary mt-5 w-full sm:hidden">See all {categories.length} categories</Link>
       </section>
 
-      <section className="container-page mt-14" aria-labelledby="popular-heading">
-        <h2 id="popular-heading" className="text-2xl font-bold tracking-tight">Popular products</h2>
-        <p className="mt-1 text-sm text-muted">A few of the items organisations order most.</p>
-        <div className="mt-6">
-          <ProductGrid products={featured} />
-        </div>
-      </section>
+      {rails.map(({ category, products }, index) => (
+        <section key={category.id} id={`cat-${category.slug}`} className="container-page mt-10 scroll-mt-48" aria-labelledby={`rail-${category.slug}`}>
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 id={`rail-${category.slug}`} className="text-xl font-bold tracking-tight sm:text-2xl">{category.name}</h2>
+              <p className="mt-0.5 text-sm text-muted">{category.productCount} products</p>
+            </div>
+            <Link href={`/category/${category.slug}`} className="flex shrink-0 items-center gap-1 text-sm font-semibold text-plum hover:underline">
+              See all <ArrowRightIcon />
+            </Link>
+          </div>
+          <div className="mt-4">
+            <ProductRail label={category.name}>
+              {products.map((p) => (
+                <li key={p.id} className="w-40 shrink-0 snap-start sm:w-52 lg:w-56">
+                  <ProductCard product={p} priority={index === 0 && p === products[0]} />
+                </li>
+              ))}
+            </ProductRail>
+          </div>
+        </section>
+      ))}
 
       <section className="container-page mt-14" aria-labelledby="how-heading">
         <div className="card p-6 sm:p-10">
