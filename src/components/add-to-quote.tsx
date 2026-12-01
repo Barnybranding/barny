@@ -51,7 +51,7 @@ export function AddToQuote({ product }: Props) {
               type="button"
               key={p}
               onClick={() => { setQuantity(p); setQuantityText(String(p)); }}
-              className={`rounded-full border px-4 py-2 text-sm font-semibold ${quantity === p ? "border-plum bg-plum-soft text-plum" : "border-line bg-surface hover:border-ink"}`}
+              className={`rounded-[4px] border px-4 py-2 text-sm font-semibold ${quantity === p ? "border-plum bg-plum-soft text-plum" : "border-line bg-surface hover:border-ink"}`}
             >
               {p.toLocaleString("en-NG")}
             </button>
@@ -65,7 +65,7 @@ export function AddToQuote({ product }: Props) {
             value={quantityText}
             onChange={(e) => setQuantityText(e.target.value)}
             onBlur={(e) => commitQuantity(e.target.value)}
-            className="field w-28 rounded-full py-2"
+            className="field w-28 py-2"
             aria-describedby="qty-hint"
           />
         </div>
@@ -88,7 +88,7 @@ export function AddToQuote({ product }: Props) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" className="btn-primary px-8">Add to quote cart</button>
+        <button type="submit" className="btn-accent px-8">Add to quote cart</button>
         {added && (
           <p role="status" className="flex items-center gap-2 text-sm font-semibold text-success">
             <CheckIcon className="size-4" /> Added.{" "}

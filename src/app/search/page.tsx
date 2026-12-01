@@ -20,7 +20,7 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
         <p className="mt-8 text-sm font-semibold">Popular categories</p>
         <ul className="mt-3 flex flex-wrap gap-2">
           {categories.slice(0, 10).map((c) => (
-            <li key={c.id}><Link href={`/category/${c.slug}`} className="block rounded-full border border-line bg-surface px-4 py-2 text-sm hover:border-ink">{c.name}</Link></li>
+            <li key={c.id}><Link href={`/category/${c.slug}`} className="block border border-line bg-surface px-4 py-2 text-sm hover:border-ink">{c.name}</Link></li>
           ))}
         </ul>
       </>
@@ -31,7 +31,7 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
   return (
     <>
       <SearchForm defaultValue={q} />
-      <h1 className="mt-8 text-2xl font-bold tracking-tight">
+      <h1 className="display mt-8 text-2xl">
         {results.length ? `${results.length} result${results.length === 1 ? "" : "s"} for “${q}”` : `No results for “${q}”`}
       </h1>
       {results.length ? (
@@ -49,7 +49,7 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
 
 function SearchForm({ defaultValue }: { defaultValue: string }) {
   return (
-    <form action="/search" role="search" className="flex max-w-2xl items-center rounded-full border border-line bg-surface pl-5 focus-within:border-plum">
+    <form action="/search" role="search" className="flex max-w-2xl items-center border border-line bg-surface pl-5 focus-within:border-plum">
       <label htmlFor="search-page-q" className="sr-only">Search products</label>
       <SearchIcon className="size-5 text-muted" />
       <input id="search-page-q" name="q" type="search" defaultValue={defaultValue} placeholder="Search products" className="w-full bg-transparent px-3 py-3.5 outline-none" autoFocus={!defaultValue} />

@@ -27,7 +27,7 @@ export default function AboutPage() {
   return (
     <div className="container-page max-w-3xl py-8">
       <Breadcrumbs items={[{ name: "About us", href: "/about" }]} />
-      <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">About Barny Branding Co.</h1>
+      <h1 className="display mt-4 text-3xl sm:text-4xl">About Barny Branding Co.</h1>
       <p className="mt-4 text-lg leading-relaxed text-muted">
         Since 2018 we have helped businesses, schools, churches, organisations and event teams turn ideas into clear, professional and
         memorable brand experiences.
@@ -35,7 +35,7 @@ export default function AboutPage() {
       <div className="mt-10 space-y-8">
         {sections.map((s) => (
           <section key={s.title}>
-            <h2 className="text-xl font-bold">{s.title}</h2>
+            <h2 className="display text-xl">{s.title}</h2>
             <p className="mt-2 leading-relaxed text-muted">{s.text}</p>
           </section>
         ))}

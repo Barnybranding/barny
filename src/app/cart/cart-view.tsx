@@ -12,7 +12,7 @@ function CartLine({ item }: { item: CartItem }) {
   useEffect(() => setQty(String(item.quantity)), [item.quantity]);
   return (
     <li className="flex gap-4 py-5">
-      <Link href={`/products/${item.slug}`} className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-page sm:size-24">
+      <Link href={`/products/${item.slug}`} className="relative size-20 shrink-0 overflow-hidden rounded-[4px] bg-page sm:size-24">
         {item.image && <Image src={item.image} alt="" fill sizes="96px" className="object-cover" />}
       </Link>
       <div className="min-w-0 flex-1">
@@ -128,8 +128,8 @@ function Checkout({ items, session }: { items: CartItem[]; session: Session }) {
         <label htmlFor="order-notes" className="label">Anything else? <span className="font-normal text-muted">(optional)</span></label>
         <textarea id="order-notes" rows={3} maxLength={1500} value={notes} onChange={(e) => setNotes(e.target.value)} className="field" placeholder="Budget, artwork status, questions…" />
       </div>
-      {error && <p role="alert" className="rounded-xl bg-danger/10 p-3 text-sm text-danger">{error}</p>}
-      <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? "Sending…" : "Send quote request"}</button>
+      {error && <p role="alert" className="rounded-[4px] bg-danger/10 p-3 text-sm text-danger">{error}</p>}
+      <button type="submit" disabled={busy} className="btn-accent w-full">{busy ? "Sending…" : "Send quote request"}</button>
       <p className="text-xs leading-relaxed text-muted">No payment now. An agent will confirm specifications and send your price in your order chat.</p>
     </form>
   );
@@ -142,7 +142,7 @@ export function CartView() {
   if (items.length === 0) {
     return (
       <div className="card mx-auto max-w-lg p-10 text-center">
-        <h1 className="text-2xl font-bold">Your quote cart is empty</h1>
+        <h1 className="display text-2xl">Your quote cart is empty</h1>
         <p className="mt-2 text-muted">Add the products you need, then send one request for all of them.</p>
         <Link href="/categories" className="btn-primary mt-6">Browse products <ArrowRightIcon /></Link>
       </div>
@@ -152,7 +152,7 @@ export function CartView() {
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
       <section aria-labelledby="cart-heading">
-        <h1 id="cart-heading" className="text-3xl font-extrabold tracking-tight">Quote cart</h1>
+        <h1 id="cart-heading" className="display text-3xl">Quote cart</h1>
         <p className="mt-1 text-muted">{items.length} item{items.length === 1 ? "" : "s"} · quantities and details can be changed here.</p>
         <ul className="mt-4 divide-y divide-line">
           {items.map((i) => <CartLine key={i.productId} item={i} />)}
@@ -160,9 +160,9 @@ export function CartView() {
       </section>
 
       <aside className="card h-fit p-6 lg:sticky lg:top-36">
-        <h2 className="text-lg font-bold">Request your quote</h2>
+        <h2 className="display text-lg">Request your quote</h2>
         {session === undefined ? (
-          <div className="mt-4 h-40 animate-pulse rounded-xl bg-line/60" />
+          <div className="mt-4 h-40 animate-pulse rounded-[4px] bg-line/60" />
         ) : session ? (
           <div className="mt-4"><Checkout items={items} session={session} /></div>
         ) : (

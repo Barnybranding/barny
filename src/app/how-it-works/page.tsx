@@ -31,16 +31,16 @@ export default function HowItWorksPage() {
   return (
     <div className="container-page max-w-3xl py-8">
       <Breadcrumbs items={[{ name: "How ordering works", href: "/how-it-works" }]} />
-      <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">How ordering works</h1>
+      <h1 className="display mt-4 text-3xl sm:text-4xl">How ordering works</h1>
       <p className="mt-4 text-lg leading-relaxed text-muted">
         Prices depend on size, material, quantity and finishing, so every order starts as a quote that you agree with our team.
       </p>
       <ol className="mt-10 space-y-6">
         {steps.map((s, i) => (
           <li key={s.title} className="card flex gap-5 p-6">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-lg font-bold text-white">{i + 1}</span>
+            <span className="display grid size-12 shrink-0 place-items-center bg-plum text-2xl text-white">{i + 1}</span>
             <div>
-              <h2 className="text-lg font-bold">{s.title}</h2>
+              <h2 className="display text-lg">{s.title}</h2>
               <p className="mt-1 leading-relaxed text-muted">{s.text}</p>
             </div>
           </li>
