@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { getCategories } from "@/lib/catalogue";
+import { SITE } from "@/lib/site";
+import { MailIcon, PhoneIcon } from "./icons";
+
+export async function SiteFooter() {
+  const categories = await getCategories();
+  return (
+    <footer className="mt-16 bg-ink pb-24 text-white/75 md:pb-0">
+      <div className="container-page grid gap-10 py-14 md:grid-cols-4">
+        <div className="md:col-span-1">
+          <p className="text-lg font-bold text-white">{SITE.name}</p>
+          <p className="mt-3 text-sm leading-relaxed">{SITE.tagline}</p>
+          <ul className="mt-5 space-y-2 text-sm">
+            <li>
+              <a href={SITE.phoneHref} className="flex items-center gap-2 hover:text-white"><PhoneIcon className="size-4" /> {SITE.phone}</a>
+            </li>
+            <li>
+              <a href={`mailto:${SITE.email}`} className="flex items-center gap-2 hover:text-white"><MailIcon className="size-4" /> {SITE.email}</a>
+            </li>
+          </ul>
+        </div>
+
+        <div className="md:col-span-2">
+          <p className="text-sm font-semibold text-white">Shop by category</p>
+          <ul className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+            {categories.map((c) => (
+              <li key={c.id}><Link href={`/category/${c.slug}`} className="hover:text-white">{c.name}</Link></li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <p className="text-sm font-semibold text-white">Company</p>
+          <ul className="mt-4 space-y-2 text-sm">
+            <li><Link href="/about" className="hover:text-white">About us</Link></li>
+            <li><Link href="/how-it-works" className="hover:text-white">How ordering works</Link></li>
+            <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
+            <li><a href="/account/login.html" className="hover:text-white">Customer sign in</a></li>
+            <li><a href="/admin/login.html" className="hover:text-white">Staff sign in</a></li>
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-white/10">
+        <p className="container-page py-5 text-xs text-white/50">
+          © {SITE.name} · Since {SITE.foundedYear} · Branding · Printing · Signage · Promotional materials
+        </p>
+      </div>
+    </footer>
+  );
+}
