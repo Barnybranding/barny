@@ -9,7 +9,7 @@ let client: SupabaseClient | null = null;
 export function getSupabase() {
   if (!client) {
     client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "barny-auth-session" },
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "barny-auth-session" },
     });
   }
   return client;

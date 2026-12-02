@@ -23,7 +23,7 @@ function useCartCount() {
 
 export function AccountLink() {
   const signedIn = useSignedIn();
-  const href = signedIn ? "/account/dashboard.html" : "/account/login.html";
+  const href = signedIn ? "/account" : "/account/login";
   return (
     <a href={href} className="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold hover:bg-page">
       <UserIcon />
@@ -70,10 +70,10 @@ export function MobileNav() {
           </li>
         ))}
         <li>
-          <a href={signedIn ? "/account/dashboard.html" : "/account/login.html"} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-muted">
+          <Link href={signedIn ? "/account" : "/account/login"} className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold text-muted">
             <UserIcon />
             Account
-          </a>
+          </Link>
         </li>
       </ul>
     </nav>

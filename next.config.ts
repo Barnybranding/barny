@@ -26,6 +26,17 @@ const nextConfig: NextConfig = {
     return [
       { source: "/barny-ordering-site.html", destination: "/", permanent: true },
       { source: "/index.html", destination: "/", permanent: true },
+      // Old portal addresses (still linked from emails and bookmarks).
+      { source: "/account/login.html", destination: "/account/login", permanent: true },
+      { source: "/account/register.html", destination: "/account/register", permanent: true },
+      { source: "/account/reset-password.html", destination: "/account/reset-password", permanent: true },
+      { source: "/account/dashboard.html", destination: "/account", permanent: true },
+      { source: "/account/order.html", has: [{ type: "query", key: "id", value: "(?<id>.+)" }], destination: "/account/orders/:id", permanent: true },
+      { source: "/account/order.html", destination: "/account", permanent: true },
+      { source: "/admin/login.html", destination: "/admin/login", permanent: true },
+      { source: "/admin/index.html", destination: "/admin", permanent: true },
+      { source: "/admin/agents.html", destination: "/admin/agents", permanent: true },
+      { source: "/admin/catalogue.html", destination: "/admin/catalogue", permanent: true },
     ];
   },
   async headers() {

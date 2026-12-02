@@ -1,0 +1,332 @@
+"use client";
+import { getSupabase } from "@/lib/supabase-browser";
+import { SUPABASE_URL } from "@/lib/site";
+import type {
+  AdminCategory, AdminProduct, AppNotification, Customer, Message, Order, OrderItem, StaffMember,
+} from "./types";
+
+const db = () => getSupabase();
+
+async function userId() {
+  const { data } = await db().auth.getUser();
+  if (!data.user) throw new Error("You need to sign in again.");
+  return data.user.id;
+}
+
+async function callEdgeFunction<T = unknown>(name: string, body: unknown): Promise<T> {
+  const { data } = await db().auth.getSession();
+  if (!data.session) throw new Error("You need to sign in again.");
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
+    body: JSON.stringify(body),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((json as { error?: string }).error || "Request failed.");
+  return json as T;
+}
+
+/* ------------------------------ customer ------------------------------ */
+
+export async function getMyProfile(): Promise<Customer | null> {
+  const id = await userId();
+  const { data, error } = await db()
+    .from("customers")
+    .select("id, full_name, email, phone, company_name, address")
+    .eq("auth_user_id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateMyProfile(changes: { full_name: string; phone: string; company_name: string; address: string }) {
+  const id = await userId();
+  const { error } = await db().from("customers").update(changes).eq("auth_user_id", id);
+  if (error) throw error;
+}
+
+export async function listMyOrders(): Promise<Order[]> {
+  const id = await userId();
+  const { data, error } = await db()
+    .from("orders")
+    .select(
+      `id, order_number, order_date, total_amount, payment_status, order_status, delivery_status,
+       expected_delivery_date, actual_delivery_date, tracking_number, claimed_by, claimed_at, notes, delivery_address,
+       order_items(id, product_name, quantity, unit_price, subtotal),
+       customers!inner(id, full_name, email, phone, company_name, auth_user_id)`,
+    )
+    .eq("customers.auth_user_id", id)
+    .order("order_date", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as unknown as Order[];
+}
+
+export async function getMyOrder(orderId: string): Promise<Order | null> {
+  const id = await userId();
+  const { data, error } = await db()
+    .from("orders")
+    .select(
+      `id, order_number, order_date, total_amount, payment_status, order_status, delivery_status, delivery_address,
+       expected_delivery_date, actual_delivery_date, tracking_number, notes, claimed_by, claimed_at,
+       order_items(id, product_name, quantity, unit_price, subtotal),
+       order_status_history(id, status, description, created_at),
+       customers!inner(id, full_name, email, phone, company_name, auth_user_id)`,
+    )
+    .eq("id", orderId)
+    .eq("customers.auth_user_id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data as unknown as Order | null;
+}
+
+/* ------------------------------- staff -------------------------------- */
+
+const STAFF_ORDER = `*, customers(id, full_name, email, phone, company_name), order_items(*)`;
+
+export async function listWaitingQuotes(): Promise<Order[]> {
+  const { data, error } = await db().from("orders").select(STAFF_ORDER).is("claimed_by", null).order("order_date", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as Order[];
+}
+
+export async function listMyClaimedOrders(): Promise<Order[]> {
+  const id = await userId();
+  const { data, error } = await db().from("orders").select(STAFF_ORDER).eq("claimed_by", id).order("order_date", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Order[];
+}
+
+export async function listAllOrders(): Promise<Order[]> {
+  const { data, error } = await db().from("orders").select(STAFF_ORDER).order("order_date", { ascending: false });
+  if (error) throw error;
+  return (data ?? []) as Order[];
+}
+
+export async function getStaffOrder(orderId: string): Promise<Order | null> {
+  const { data, error } = await db()
+    .from("orders")
+    .select(`${STAFF_ORDER}, order_status_history(id, status, description, created_at)`)
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error) throw error;
+  return data as Order | null;
+}
+
+export async function claimQuote(orderId: string) {
+  const { error } = await db().rpc("claim_quote", { target_order_id: orderId });
+  if (error) throw error;
+}
+export async function takeOverQuote(orderId: string) {
+  const { error } = await db().rpc("take_over_quote", { target_order_id: orderId });
+  if (error) throw error;
+}
+export async function releaseQuote(orderId: string) {
+  const { error } = await db().rpc("release_quote", { target_order_id: orderId });
+  if (error) throw error;
+}
+
+export type OrderChanges = {
+  order_status: string;
+  payment_status: string;
+  delivery_status: string;
+  total_amount: number | null;
+  expected_delivery_date: string | null;
+  tracking_number: string | null;
+  delivery_address: string | null;
+  notes: string | null;
+};
+
+export async function updateOrder(orderId: string, changes: OrderChanges) {
+  const { error } = await db().from("orders").update(changes).eq("id", orderId);
+  if (error) throw error;
+}
+
+export async function updateItemPrices(items: Pick<OrderItem, "id" | "quantity">[], prices: Record<string, number | null>) {
+  for (const item of items) {
+    const unit = prices[item.id] ?? null;
+    const { error } = await db()
+      .from("order_items")
+      .update({ unit_price: unit, subtotal: unit == null ? null : Math.round(unit * item.quantity * 100) / 100 })
+      .eq("id", item.id);
+    if (error) throw error;
+  }
+}
+
+export async function listStaff(): Promise<StaffMember[]> {
+  const { data, error } = await db().rpc("list_staff");
+  if (error) throw error;
+  return (data ?? []) as StaffMember[];
+}
+export const inviteAgent = (email: string, full_name: string) => callEdgeFunction("create-agent", { email, full_name });
+export const manageAgent = (action: "promote" | "demote" | "deactivate", user_id: string) =>
+  callEdgeFunction("manage-agent", { action, user_id });
+
+/* ---------------------------- notifications --------------------------- */
+
+export async function listNotifications(limit = 20): Promise<AppNotification[]> {
+  const { data, error } = await db()
+    .from("notifications")
+    .select("id, type, order_id, title, body, read_at, created_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return (data ?? []) as AppNotification[];
+}
+
+export async function countUnread(): Promise<number> {
+  const { count, error } = await db().from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function markRead(id: string) {
+  const { error } = await db().from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id);
+  if (error) throw error;
+}
+
+export async function markAllRead() {
+  const { error } = await db().from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null);
+  if (error) throw error;
+}
+
+export function subscribeNotifications(uid: string, onInsert: () => void) {
+  const channel = db()
+    .channel(`notifications-${uid}-${Math.random().toString(36).slice(2, 8)}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_user_id=eq.${uid}` }, onInsert)
+    .subscribe();
+  return () => { db().removeChannel(channel); };
+}
+
+/* -------------------------------- chat -------------------------------- */
+
+const CLOUD_NAME = "wztfczca";
+const UPLOAD_PRESET = "Barnypreset";
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/avif", "application/pdf"];
+
+export async function uploadToCloudinary(file: File, folder: string) {
+  if (!ALLOWED_TYPES.includes(file.type)) throw new Error("Please attach an image (JPG, PNG, WebP, GIF) or a PDF.");
+  if (file.size > MAX_UPLOAD_BYTES) throw new Error("That file is larger than 10 MB.");
+  const form = new FormData();
+  form.append("file", file);
+  form.append("upload_preset", UPLOAD_PRESET);
+  form.append("folder", folder);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`, { method: "POST", body: form });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json?.error?.message || "Upload failed.");
+  return { url: json.secure_url as string, publicId: json.public_id as string };
+}
+
+export async function deleteCloudinaryAsset(publicId: string | null | undefined) {
+  if (!publicId) return;
+  try { await callEdgeFunction("delete-cloudinary-asset", { public_id: publicId }); } catch { /* best-effort cleanup */ }
+}
+
+export async function listMessages(orderId: string): Promise<Message[]> {
+  const { data, error } = await db()
+    .from("order_messages")
+    .select("id, sender_id, sender_role, body, attachment_url, attachment_name, created_at")
+    .eq("order_id", orderId)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as Message[];
+}
+
+export async function sendMessage(orderId: string, body: string, file: File | null): Promise<Message> {
+  const uid = await userId();
+  let attachment_url: string | null = null;
+  let attachment_name: string | null = null;
+  if (file) {
+    const up = await uploadToCloudinary(file, `barny/chat/${orderId}`);
+    attachment_url = up.url;
+    attachment_name = file.name.slice(0, 200);
+  }
+  // sender_role is set by the database; the value here is ignored.
+  const { data, error } = await db()
+    .from("order_messages")
+    .insert({ order_id: orderId, sender_id: uid, sender_role: "customer", body, attachment_url, attachment_name })
+    .select("id, sender_id, sender_role, body, attachment_url, attachment_name, created_at")
+    .single();
+  if (error) throw error;
+  return data as Message;
+}
+
+export function subscribeMessages(orderId: string, onInsert: (m: Message) => void) {
+  const channel = db()
+    .channel(`order-messages-${orderId}-${Math.random().toString(36).slice(2, 8)}`)
+    .on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "order_messages", filter: `order_id=eq.${orderId}` },
+      (payload) => onInsert(payload.new as Message),
+    )
+    .subscribe();
+  return () => { db().removeChannel(channel); };
+}
+
+/* ------------------------- catalogue management ------------------------ */
+
+const slugify = (text: string) => text.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "") || "item";
+
+export async function revalidateCatalogue() {
+  const { data } = await db().auth.getSession();
+  if (!data.session) return;
+  try {
+    await fetch("/api/revalidate", { method: "POST", headers: { Authorization: `Bearer ${data.session.access_token}` } });
+  } catch { /* storefront still refreshes within a minute */ }
+}
+
+export async function listCategoriesAdmin(): Promise<AdminCategory[]> {
+  const { data, error } = await db().from("product_categories").select("id, name, slug, sort_order, description").order("sort_order");
+  if (error) throw error;
+  return (data ?? []) as AdminCategory[];
+}
+
+export async function saveCategory(input: { id?: string; name: string; sort_order: number; description: string }) {
+  const uid = await userId();
+  const row = { name: input.name.trim(), sort_order: input.sort_order, description: input.description.trim() || null };
+  const { error } = input.id
+    ? await db().from("product_categories").update(row).eq("id", input.id)
+    : await db().from("product_categories").insert({ ...row, slug: `${slugify(input.name)}-${Date.now().toString(36)}`, created_by: uid });
+  if (error) throw error;
+  await revalidateCatalogue();
+}
+
+export async function deleteCategory(id: string) {
+  const { error } = await db().from("product_categories").delete().eq("id", id);
+  if (error) throw error;
+  await revalidateCatalogue();
+}
+
+export async function listProductsAdmin(): Promise<AdminProduct[]> {
+  const { data, error } = await db().from("products").select("*, product_categories(name)").order("category_id").order("sort_order");
+  if (error) throw error;
+  return (data ?? []) as AdminProduct[];
+}
+
+export type ProductInput = Omit<AdminProduct, "id" | "slug" | "product_categories"> & { id?: string };
+
+export async function saveProduct(input: ProductInput) {
+  const uid = await userId();
+  const { id, ...fields } = input;
+  const clean = {
+    ...fields,
+    name: fields.name.trim(),
+    description: fields.description.trim(),
+    short_description: fields.short_description?.trim() || null,
+    seo_title: fields.seo_title?.trim() || null,
+    seo_description: fields.seo_description?.trim() || null,
+    specs: fields.specs.filter((s) => s.label.trim() && s.value.trim()),
+    updated_by: uid,
+  };
+  const { error } = id
+    ? await db().from("products").update(clean).eq("id", id)
+    : await db().from("products").insert({ ...clean, slug: `${slugify(fields.name)}-${Date.now().toString(36)}`, created_by: uid });
+  if (error) throw error;
+  await revalidateCatalogue();
+}
+
+export async function deleteProduct(id: string) {
+  const { error } = await db().from("products").delete().eq("id", id);
+  if (error) throw error;
+  await revalidateCatalogue();
+}

@@ -36,8 +36,8 @@ export async function SiteFooter() {
             <li><Link href="/about" className="hover:text-white">About us</Link></li>
             <li><Link href="/how-it-works" className="hover:text-white">How ordering works</Link></li>
             <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
-            <li><a href="/account/login.html" className="hover:text-white">Customer sign in</a></li>
-            <li><a href="/admin/login.html" className="hover:text-white">Staff sign in</a></li>
+            <li><Link href="/account" className="hover:text-white">My account</Link></li>
+            <li><Link href="/admin" className="hover:text-white">Staff sign in</Link></li>
           </ul>
         </div>
       </div>

@@ -1,0 +1,113 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { inviteAgent, listStaff, manageAgent } from "@/lib/portal/api";
+import { validEmail } from "@/lib/portal/auth";
+import { dateLabel } from "@/lib/portal/format";
+import type { StaffMember } from "@/lib/portal/types";
+import { RequireAuth, useAuth } from "@/components/portal/auth-provider";
+import { Alert, SkeletonRows } from "@/components/portal/ui";
+
+function StaffManager() {
+  const { userId } = useAuth();
+  const [staff, setStaff] = useState<StaffMember[] | null>(null);
+  const [notice, setNotice] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(() => { listStaff().then(setStaff).catch((e) => setNotice({ tone: "error", text: e.message })); }, []);
+  useEffect(load, [load]);
+
+  async function invite(e: React.FormEvent) {
+    e.preventDefault();
+    if (name.trim().length < 2) return setNotice({ tone: "error", text: "Enter the agent's name." });
+    if (!validEmail(email.trim())) return setNotice({ tone: "error", text: "Enter a valid email address." });
+    setBusy("invite");
+    setNotice(null);
+    try {
+      await inviteAgent(email.trim(), name.trim());
+      setNotice({ tone: "success", text: `Invitation sent to ${email.trim()}. They'll set their own password from the email.` });
+      setName("");
+      setEmail("");
+      load();
+    } catch (err) {
+      setNotice({ tone: "error", text: (err as Error).message });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function act(action: "promote" | "demote" | "deactivate", member: StaffMember, confirmText: string) {
+    if (!confirm(confirmText)) return;
+    setBusy(member.user_id);
+    setNotice(null);
+    try {
+      await manageAgent(action, member.user_id);
+      setNotice({ tone: "success", text: action === "promote" ? "Promoted to super admin." : action === "demote" ? "Changed to agent." : "Account deactivated." });
+      load();
+    } catch (err) {
+      setNotice({ tone: "error", text: (err as Error).message });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="max-w-4xl">
+      <h1 className="text-2xl font-extrabold tracking-tight">Staff</h1>
+      <p className="mt-1 text-sm text-muted">Invite agents and control who can manage the business.</p>
+
+      {notice && <div className="mt-5"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
+
+      <form onSubmit={invite} className="card mt-6 grid gap-4 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end sm:p-6" noValidate>
+        <div>
+          <label htmlFor="agent-name" className="label">Full name</label>
+          <input id="agent-name" value={name} onChange={(e) => setName(e.target.value)} className="field" />
+        </div>
+        <div>
+          <label htmlFor="agent-email" className="label">Email address</label>
+          <input id="agent-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="field" />
+        </div>
+        <button type="submit" disabled={busy === "invite"} className="btn-primary">{busy === "invite" ? "Sending…" : "Send invite"}</button>
+      </form>
+
+      <div className="mt-8">
+        {staff === null ? (
+          <SkeletonRows rows={3} height="h-16" />
+        ) : (
+          <ul className="space-y-3">
+            {staff.map((m) => {
+              const me = m.user_id === userId;
+              return (
+                <li key={m.user_id} className="card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+                  <div>
+                    <p className="font-semibold">{m.email} {me && <span className="text-sm font-normal text-muted">(you)</span>}</p>
+                    <p className="text-sm text-muted">{m.role === "super_admin" ? "Super admin" : "Agent"} · joined {dateLabel(m.created_at)}</p>
+                  </div>
+                  {!me && (
+                    <div className="flex flex-wrap gap-2">
+                      {m.role === "agent" ? (
+                        <button type="button" disabled={busy === m.user_id} onClick={() => act("promote", m, `Make ${m.email} a super admin? They will be able to manage staff and the catalogue.`)} className="btn-secondary px-4 py-2">Make super admin</button>
+                      ) : (
+                        <button type="button" disabled={busy === m.user_id} onClick={() => act("demote", m, `Change ${m.email} back to an agent?`)} className="btn-secondary px-4 py-2">Make agent</button>
+                      )}
+                      <button type="button" disabled={busy === m.user_id} onClick={() => act("deactivate", m, `Deactivate ${m.email}? They will lose access immediately.`)} className="btn-secondary px-4 py-2 text-danger">Deactivate</button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function StaffPage() {
+  return (
+    <RequireAuth allow="super_admin" loginPath="/admin/login" fallback={<SkeletonRows rows={3} />}>
+      <StaffManager />
+    </RequireAuth>
+  );
+}
