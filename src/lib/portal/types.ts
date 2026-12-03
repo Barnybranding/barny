@@ -172,3 +172,23 @@ export type Quote = {
   created_at: string;
   accepted_at: string | null;
 };
+
+export type Dashboard = {
+  period_days: number;
+  new_requests: number;
+  requests_today: number;
+  waiting: number;
+  oldest_wait_seconds: number | null;
+  median_first_reply_seconds: number | null;
+  quotes_sent: number;
+  quotes_accepted: number;
+  accepted_value: number;
+  paid_revenue: number;
+  overdue: number;
+  weekly_revenue: { week: string; amount: number }[];
+  orders_by_status: { status: string; count: number }[];
+  top_products: { name: string; orders: number; quantity: number; value: number }[];
+  staff: { name: string; role: string; claimed: number; quotes_sent: number; quotes_accepted: number; revenue: number; median_reply_seconds: number | null }[];
+};
+
+export type AuditEntry = { id: number; at: string; actor_name: string; actor_kind: string; action: string; summary: string; order_id: string | null };

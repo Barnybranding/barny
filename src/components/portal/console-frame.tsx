@@ -27,9 +27,11 @@ function Nav() {
     { href: "/admin?view=waiting", label: "Waiting list", active: pathname === "/admin" && view === "waiting", alert: waiting },
     { href: "/admin?view=mine", label: "My chats", active: pathname === "/admin" && view === "mine" },
     { href: "/admin?view=all", label: "All orders", active: (pathname === "/admin" && view === "all") || pathname.startsWith("/admin/orders"), superOnly: true },
+    { href: "/admin/dashboard", label: "Dashboard", active: pathname.startsWith("/admin/dashboard"), superOnly: true },
     { href: "/admin/agents", label: "Staff", active: pathname.startsWith("/admin/agents"), superOnly: true },
     { href: "/admin/catalogue", label: "Catalogue", active: pathname.startsWith("/admin/catalogue"), superOnly: true },
     { href: "/admin/settings", label: "Payments", active: pathname.startsWith("/admin/settings"), superOnly: true },
+    { href: "/admin/audit", label: "Audit log", active: pathname.startsWith("/admin/audit"), superOnly: true },
   ];
   return (
     <>

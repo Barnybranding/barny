@@ -2,7 +2,7 @@
 import { getSupabase } from "@/lib/supabase-browser";
 import { SUPABASE_URL } from "@/lib/site";
 import type {
-  AdminCategory, AdminProduct, AppNotification, Customer, Message, Order, OrderCharge, OrderItem, OrderPayment, PaymentDetails, PaymentSettings, Quote, StaffMember, StaffName,
+  AuditEntry, Dashboard, AdminCategory, AdminProduct, AppNotification, Customer, Message, Order, OrderCharge, OrderItem, OrderPayment, PaymentDetails, PaymentSettings, Quote, StaffMember, StaffName,
 } from "./types";
 
 const db = () => getSupabase();
@@ -463,4 +463,18 @@ export async function sendQuote(orderId: string, validDays: number, note: string
 export async function acceptQuote(quoteId: string) {
   const { error } = await db().rpc("accept_quote", { target_quote_id: quoteId });
   if (error) throw error;
+}
+
+/* ------------------------- dashboard and audit log ------------------------- */
+
+export async function getDashboard(days: number): Promise<Dashboard> {
+  const { data, error } = await db().rpc("admin_dashboard", { period_days: days });
+  if (error) throw error;
+  return data as Dashboard;
+}
+
+export async function listAudit(search: string, beforeId?: number): Promise<AuditEntry[]> {
+  const { data, error } = await db().rpc("list_audit", { row_limit: 100, search: search || null, before_id: beforeId ?? null });
+  if (error) throw error;
+  return (data ?? []) as AuditEntry[];
 }
