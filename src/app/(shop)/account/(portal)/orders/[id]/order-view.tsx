@@ -7,6 +7,7 @@ import type { Order } from "@/lib/portal/types";
 import { useAuth } from "@/components/portal/auth-provider";
 import { ChatPanel } from "@/components/portal/chat-panel";
 import { NextStep } from "@/components/portal/next-step";
+import { ReorderButton } from "@/components/portal/reorder-button";
 import { PaymentCard } from "@/components/portal/payment-card";
 import { StageTracker } from "@/components/portal/stage-tracker";
 import { Alert, EmptyState, SkeletonRows, StatusBadge } from "@/components/portal/ui";
@@ -70,9 +71,12 @@ export function OrderView({ orderId }: { orderId: string }) {
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Order {dateLabel(order.order_date)}</p>
           <h1 className="text-3xl font-extrabold tracking-tight">{order.order_number}</h1>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <StatusBadge status={order.order_status} />
-          <StatusBadge status={order.payment_status} />
+        <div className="flex flex-col items-end gap-3">
+          <div className="flex flex-wrap gap-2">
+            <StatusBadge status={order.order_status} />
+            <StatusBadge status={order.payment_status} />
+          </div>
+          {order.order_items.length > 0 && <ReorderButton items={order.order_items} />}
         </div>
       </div>
 

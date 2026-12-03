@@ -7,6 +7,8 @@ import { friendlyAuthError, safeReturn, signIn, validEmail } from "@/lib/portal/
 import { useAuth } from "@/components/portal/auth-provider";
 import { AuthCard, PasswordInput } from "@/components/portal/auth-card";
 import { Turnstile } from "@/components/portal/turnstile";
+import { GoogleButton } from "@/components/portal/google-button";
+import { ADMIN_URL } from "@/lib/site";
 import { Alert } from "@/components/portal/ui";
 
 export function LoginForm() {
@@ -30,7 +32,10 @@ export function LoginForm() {
         : null;
 
   useEffect(() => {
-    if (!loading && session && role) router.replace(role === "customer" ? safeReturn(returnTo, "/account") : "/admin");
+    if (loading || !session || !role) return;
+    // Staff use their own sign-in on their own address.
+    if (role === "customer") router.replace(safeReturn(returnTo, "/account"));
+    else window.location.replace(`${ADMIN_URL}/admin`);
   }, [loading, session, role, returnTo, router]);
 
   async function submit(e: React.FormEvent) {
@@ -41,7 +46,8 @@ export function LoginForm() {
     try {
       await signIn(email.trim(), password, captcha ?? undefined);
       const { data: staffRole } = await getSupabase().rpc("staff_role");
-      router.replace(staffRole ? "/admin" : safeReturn(returnTo, "/account"));
+      if (staffRole) window.location.replace(`${ADMIN_URL}/admin`);
+      else router.replace(safeReturn(returnTo, "/account"));
     } catch (err) {
       setError(friendlyAuthError(err));
       setCaptchaReset((n) => n + 1);
@@ -55,9 +61,12 @@ export function LoginForm() {
       intro="Follow your orders, chat with our team and approve quotes."
       footer={<><Link href="/account/register" className="font-semibold text-plum hover:underline">Create an account</Link><Link href="/account/reset-password" className="text-muted hover:underline">Forgot password?</Link></>}
     >
-      <form onSubmit={submit} className="space-y-4" noValidate>
+      <div className="space-y-4">
         {notice && <Alert tone="success">{notice}</Alert>}
         {error && <Alert>{error}</Alert>}
+        <GoogleButton returnTo={returnTo} onError={setError} />
+      </div>
+      <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
         <div>
           <label htmlFor="email" className="label">Email address</label>
           <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="field" />

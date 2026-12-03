@@ -15,3 +15,6 @@ export const SUPABASE_ANON_KEY =
 
 // Cloudflare Turnstile (bot check) public site key. The secret lives in Supabase.
 export const TURNSTILE_SITE_KEY = "0x4AAAAAAGeaQhL80FwClHKv";
+
+// The staff area lives on its own address.
+export const ADMIN_URL = "https://admin.barny.online";

@@ -1,5 +1,6 @@
 "use client";
 import { getSupabase } from "@/lib/supabase-browser";
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/site";
 
 const db = () => getSupabase();
 
@@ -20,6 +21,25 @@ export async function signUp(input: { email: string; password: string; fullName:
   });
   if (error) throw error;
   return data;
+}
+
+// Whether Google sign-in has been switched on for this project (public setting).
+export async function googleEnabled(): Promise<boolean> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } });
+    const json = await res.json();
+    return json?.external?.google === true;
+  } catch {
+    return false;
+  }
+}
+
+// Sends the visitor to Google; they come back to the sign-in page, which then
+// forwards them to where they were going.
+export async function signInWithGoogle(returnTo: string | null) {
+  const back = `${location.origin}/account/login${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`;
+  const { error } = await db().auth.signInWithOAuth({ provider: "google", options: { redirectTo: back } });
+  if (error) throw error;
 }
 
 export async function signOut() {

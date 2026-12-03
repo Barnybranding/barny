@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { friendlyAuthError, signUp, validEmail, validPassword, validPhone } from "@/lib/portal/auth";
 import { AuthCard, PasswordInput } from "@/components/portal/auth-card";
 import { Turnstile } from "@/components/portal/turnstile";
+import { GoogleButton } from "@/components/portal/google-button";
 import { Alert } from "@/components/portal/ui";
 
 export default function RegisterPage() {
@@ -41,8 +42,11 @@ export default function RegisterPage() {
       intro="Track orders and chat with our team about your quote."
       footer={<span className="text-muted">Already registered? <Link href="/account/login" className="font-semibold text-plum hover:underline">Sign in</Link></span>}
     >
-      <form onSubmit={submit} className="space-y-4" noValidate>
+      <div className="space-y-4">
         {error && <Alert>{error}</Alert>}
+        <GoogleButton returnTo={null} onError={setError} />
+      </div>
+      <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
         <div>
           <label htmlFor="fullName" className="label">Full name</label>
           <input id="fullName" autoComplete="name" value={form.fullName} onChange={set("fullName")} required className="field" />
