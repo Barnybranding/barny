@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { friendlyAuthError, sendPasswordReset, updatePassword, validEmail, validPassword } from "@/lib/portal/auth";
 import { useAuth } from "@/components/portal/auth-provider";
 import { AuthCard, PasswordInput } from "@/components/portal/auth-card";
+import { Turnstile } from "@/components/portal/turnstile";
 import { Alert, SkeletonRows } from "@/components/portal/ui";
 
 export function ResetForm() {
@@ -18,6 +19,8 @@ export function ResetForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   async function request(e: React.FormEvent) {
     e.preventDefault();
@@ -25,10 +28,11 @@ export function ResetForm() {
     setBusy(true);
     setError(null);
     try {
-      await sendPasswordReset(email.trim());
+      await sendPasswordReset(email.trim(), captcha ?? undefined);
       setSent(true);
     } catch (err) {
       setError(friendlyAuthError(err));
+      setCaptchaReset((n) => n + 1);
     } finally {
       setBusy(false);
     }
@@ -87,7 +91,8 @@ export function ResetForm() {
             <label htmlFor="reset-email" className="label">Email address</label>
             <input id="reset-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="field" />
           </div>
-          <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? "Sending…" : "Send reset link"}</button>
+          <Turnstile onToken={setCaptcha} resetSignal={captchaReset} />
+          <button type="submit" disabled={busy || !captcha} className="btn-primary w-full">{busy ? "Sending…" : "Send reset link"}</button>
         </form>
       )}
     </AuthCard>

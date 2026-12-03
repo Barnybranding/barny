@@ -3,18 +3,19 @@ import { getSupabase } from "@/lib/supabase-browser";
 
 const db = () => getSupabase();
 
-export async function signIn(email: string, password: string) {
-  const { error } = await db().auth.signInWithPassword({ email, password });
+export async function signIn(email: string, password: string, captchaToken?: string) {
+  const { error } = await db().auth.signInWithPassword({ email, password, options: { captchaToken } });
   if (error) throw error;
 }
 
-export async function signUp(input: { email: string; password: string; fullName: string; phone: string; companyName: string }) {
+export async function signUp(input: { email: string; password: string; fullName: string; phone: string; companyName: string; captchaToken?: string }) {
   const { data, error } = await db().auth.signUp({
     email: input.email,
     password: input.password,
     options: {
       data: { full_name: input.fullName, phone: input.phone, company_name: input.companyName, address: "" },
       emailRedirectTo: `${location.origin}/account/login?verified=1`,
+      captchaToken: input.captchaToken,
     },
   });
   if (error) throw error;
@@ -26,8 +27,8 @@ export async function signOut() {
   if (error) throw error;
 }
 
-export async function sendPasswordReset(email: string) {
-  const { error } = await db().auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/account/reset-password?mode=update` });
+export async function sendPasswordReset(email: string, captchaToken?: string) {
+  const { error } = await db().auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/account/reset-password?mode=update`, captchaToken });
   if (error) throw error;
 }
 
@@ -42,6 +43,7 @@ export function friendlyAuthError(error: unknown) {
   if (raw.includes("email not confirmed")) return "Please confirm your email address before signing in.";
   if (raw.includes("already registered") || raw.includes("already been registered")) return "An account already exists for this email. Try signing in or resetting your password.";
   if (raw.includes("password should be") || raw.includes("weak password") || raw.includes("at least")) return "Choose a stronger password: at least 8 characters with letters and numbers.";
+  if (raw.includes("captcha")) return "The security check didn't pass. Please try again.";
   if (raw.includes("rate limit")) return "Too many attempts. Please wait a few minutes and try again.";
   if (raw.includes("network") || raw.includes("fetch")) return "We couldn't reach the account service. Check your connection and try again.";
   return (error as { message?: string })?.message || "Something went wrong. Please try again.";

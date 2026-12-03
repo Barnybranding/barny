@@ -4,12 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { friendlyAuthError, signUp, validEmail, validPassword, validPhone } from "@/lib/portal/auth";
 import { AuthCard, PasswordInput } from "@/components/portal/auth-card";
+import { Turnstile } from "@/components/portal/turnstile";
 import { Alert } from "@/components/portal/ui";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [form, setForm] = useState({ fullName: "", email: "", phone: "", companyName: "", password: "" });
   const [busy, setBusy] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -23,10 +26,11 @@ export default function RegisterPage() {
     setBusy(true);
     setError(null);
     try {
-      const data = await signUp({ email: email.trim(), password, fullName: fullName.trim(), phone: phone.trim(), companyName: companyName.trim() });
+      const data = await signUp({ email: email.trim(), password, fullName: fullName.trim(), phone: phone.trim(), companyName: companyName.trim(), captchaToken: captcha ?? undefined });
       router.replace(data.session ? "/account" : "/account/login?registered=1");
     } catch (err) {
       setError(friendlyAuthError(err));
+      setCaptchaReset((n) => n + 1);
       setBusy(false);
     }
   }
@@ -58,7 +62,8 @@ export default function RegisterPage() {
             <input id="company" autoComplete="organization" value={form.companyName} onChange={set("companyName")} className="field" />
           </div>
         </div>
-        <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? "Creating account…" : "Create account"}</button>
+        <Turnstile onToken={setCaptcha} resetSignal={captchaReset} />
+        <button type="submit" disabled={busy || !captcha} className="btn-primary w-full">{busy ? "Creating account…" : "Create account"}</button>
       </form>
     </AuthCard>
   );

@@ -6,6 +6,7 @@ import { getSupabase } from "@/lib/supabase-browser";
 import { friendlyAuthError, safeReturn, signIn, validEmail } from "@/lib/portal/auth";
 import { useAuth } from "@/components/portal/auth-provider";
 import { AuthCard, PasswordInput } from "@/components/portal/auth-card";
+import { Turnstile } from "@/components/portal/turnstile";
 import { Alert } from "@/components/portal/ui";
 
 export function LoginForm() {
@@ -15,6 +16,8 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const returnTo = params.get("returnTo");
@@ -36,11 +39,12 @@ export function LoginForm() {
     setBusy(true);
     setError(null);
     try {
-      await signIn(email.trim(), password);
+      await signIn(email.trim(), password, captcha ?? undefined);
       const { data: staffRole } = await getSupabase().rpc("staff_role");
       router.replace(staffRole ? "/admin" : safeReturn(returnTo, "/account"));
     } catch (err) {
       setError(friendlyAuthError(err));
+      setCaptchaReset((n) => n + 1);
       setBusy(false);
     }
   }
@@ -59,7 +63,8 @@ export function LoginForm() {
           <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="field" />
         </div>
         <PasswordInput id="password" value={password} onChange={setPassword} autoComplete="current-password" />
-        <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? "Signing in…" : "Sign in"}</button>
+        <Turnstile onToken={setCaptcha} resetSignal={captchaReset} />
+        <button type="submit" disabled={busy || !captcha} className="btn-primary w-full">{busy ? "Signing in…" : "Sign in"}</button>
       </form>
     </AuthCard>
   );

@@ -12,3 +12,6 @@ export const SUPABASE_URL = "https://yrazvsrgiawfdhsailyj.supabase.co";
 // Public anon key: safe in the browser; access is enforced by row-level security.
 export const SUPABASE_ANON_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlyYXp2c3JnaWF3ZmRoc2FpbHlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgwOTg5NDIsImV4cCI6MjEwMzY3NDk0Mn0.U-Jevx-6E5QARX0s4I89YDJCnDSJoVdH3Ft7NTCmbRY";
+
+// Cloudflare Turnstile (bot check) public site key. The secret lives in Supabase.
+export const TURNSTILE_SITE_KEY = "0x4AAAAAAGeaQhL80FwClHKv";

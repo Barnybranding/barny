@@ -7,6 +7,7 @@ import { getSupabase } from "@/lib/supabase-browser";
 import { friendlyAuthError, safeReturn, signIn, signOut, validEmail } from "@/lib/portal/auth";
 import { useAuth } from "@/components/portal/auth-provider";
 import { PasswordInput } from "@/components/portal/auth-card";
+import { Turnstile } from "@/components/portal/turnstile";
 import { Alert } from "@/components/portal/ui";
 
 function StaffLoginForm() {
@@ -16,6 +17,8 @@ function StaffLoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,7 +33,7 @@ function StaffLoginForm() {
     setBusy(true);
     setError(null);
     try {
-      await signIn(email.trim(), password);
+      await signIn(email.trim(), password, captcha ?? undefined);
       const { data: staffRole } = await getSupabase().rpc("staff_role");
       if (!staffRole) {
         await signOut();
@@ -41,6 +44,7 @@ function StaffLoginForm() {
       // The page effect above sends them on to verification (or straight in).
     } catch (err) {
       setError(friendlyAuthError(err));
+      setCaptchaReset((n) => n + 1);
       setBusy(false);
     }
   }
@@ -58,7 +62,8 @@ function StaffLoginForm() {
             <input id="staff-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="field" />
           </div>
           <PasswordInput id="staff-password" value={password} onChange={setPassword} autoComplete="current-password" />
-          <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? "Signing in…" : "Sign in"}</button>
+          <Turnstile onToken={setCaptcha} resetSignal={captchaReset} />
+          <button type="submit" disabled={busy || !captcha} className="btn-primary w-full">{busy ? "Signing in…" : "Sign in"}</button>
         </form>
         <div className="mt-6 flex justify-between border-t border-line pt-4 text-sm">
           <Link href="/account/reset-password" className="text-muted hover:underline">Forgot password?</Link>
