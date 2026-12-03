@@ -243,7 +243,7 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
             {latestQuote ? (
               <p className="mt-2 text-sm">
                 <span className="font-semibold">{quoteNumber(latestQuote)}</span> · {money(latestQuote.total)} ·{" "}
-                <span className="font-semibold">{quoteState(latestQuote, true).label.replace("Waiting for your answer", "Waiting for the customer")}</span>
+                <span className="font-semibold">{quoteState(latestQuote, true, "staff").label}</span>
                 {latestQuote.status === "sent" && !quoteExpired(latestQuote) ? ` · valid until ${dateLabel(latestQuote.valid_until)}` : ""}
               </p>
             ) : (

@@ -6,12 +6,12 @@ import type { Quote } from "@/lib/portal/types";
 export const quoteNumber = (q: Quote) => `${q.snapshot.order_number}-Q${q.version}`;
 export const quoteExpired = (q: Quote) => q.status === "sent" && new Date(q.valid_until).getTime() < Date.now();
 
-export function quoteState(q: Quote, isLatest: boolean): { label: string; tone: string } {
+export function quoteState(q: Quote, isLatest: boolean, viewer: "customer" | "staff" = "customer"): { label: string; tone: string } {
   if (q.status === "accepted") return { label: "Accepted", tone: "bg-green-50 text-success ring-green-200" };
   if (q.status === "withdrawn") return { label: "Withdrawn: order changed", tone: "bg-page text-muted ring-line" };
   if (q.status === "replaced" || !isLatest) return { label: "Replaced by a newer quote", tone: "bg-page text-muted ring-line" };
   if (quoteExpired(q)) return { label: "Expired", tone: "bg-red-50 text-danger ring-red-200" };
-  return { label: "Waiting for your answer", tone: "bg-plum-soft text-plum ring-plum/20" };
+  return { label: viewer === "staff" ? "Waiting for the customer" : "Waiting for your answer", tone: "bg-plum-soft text-plum ring-plum/20" };
 }
 
 // Itemised, frozen view of what was offered.
@@ -55,7 +55,7 @@ type Props = {
 // The quote as it appears in the order chat. For the customer it carries the
 // obvious next step: a big Accept button.
 export function QuoteCard({ quote, isLatest, viewer, busy, onAccept, onAskChanges }: Props) {
-  const state = quoteState(quote, isLatest);
+  const state = quoteState(quote, isLatest, viewer);
   const open = quote.status === "sent" && isLatest && !quoteExpired(quote);
   return (
     <div id={`quote-${quote.id}`} className="w-full max-w-md rounded-2xl border-2 border-plum/25 bg-surface p-4 shadow-sm">

@@ -11,7 +11,7 @@ import { Alert, SkeletonRows } from "@/components/portal/ui";
 import { SITE } from "@/lib/site";
 
 // A clean one-page quote the customer can print or save as a PDF.
-export function QuoteDocument({ orderId, backHref, backLabel }: { orderId: string; backHref?: string; backLabel?: string }) {
+export function QuoteDocument({ orderId, backHref, backLabel, viewer = "customer" }: { orderId: string; backHref?: string; backLabel?: string; viewer?: "customer" | "staff" }) {
   const version = Number(useSearchParams().get("v"));
   const [quotes, setQuotes] = useState<Quote[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export function QuoteDocument({ orderId, backHref, backLabel }: { orderId: strin
   if (!quotes) return <SkeletonRows rows={3} height="h-28" />;
   const quote = quotes.find((q) => q.version === version) ?? quotes[0];
   if (!quote) return <Alert>There&apos;s no quote on this order yet.</Alert>;
-  const state = quoteState(quote, quote.version === quotes[0].version);
+  const state = quoteState(quote, quote.version === quotes[0].version, viewer);
 
   return (
     <div className="mx-auto max-w-2xl">
