@@ -61,9 +61,6 @@ export function LoginForm() {
         <PasswordInput id="password" value={password} onChange={setPassword} autoComplete="current-password" />
         <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? "Signing in…" : "Sign in"}</button>
       </form>
-      <p className="mt-5 text-center text-sm text-muted">
-        Staff member? <Link href="/admin/login" className="font-semibold text-plum underline">Sign in here</Link> instead.
-      </p>
     </AuthCard>
   );
 }

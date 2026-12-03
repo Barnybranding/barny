@@ -58,9 +58,6 @@ function StaffLoginForm() {
           <PasswordInput id="staff-password" value={password} onChange={setPassword} autoComplete="current-password" />
           <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? "Signing in…" : "Sign in"}</button>
         </form>
-        <p className="mt-5 text-center text-sm text-muted">
-          Customer? <Link href="/account/login" className="font-semibold text-plum underline">Sign in here</Link> instead.
-        </p>
         <div className="mt-6 flex justify-between border-t border-line pt-4 text-sm">
           <Link href="/account/reset-password" className="text-muted hover:underline">Forgot password?</Link>
           <Link href="/" className="font-semibold text-plum hover:underline">Back to the store</Link>
