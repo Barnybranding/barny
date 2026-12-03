@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
     const { data: invited, error: inviteErr } = await admin.auth.admin.inviteUserByEmail(email, {
       data: { role: 'agent', full_name: full_name || '' },
-      redirectTo: `${SITE_URL}/account/reset-password?mode=update`
+      redirectTo: `${SITE_URL}/account/reset-password?mode=update&invited=1`
     });
     if (inviteErr) return json({ error: inviteErr.message }, 400);
 

@@ -9,7 +9,9 @@ import { Alert, SkeletonRows } from "@/components/portal/ui";
 
 export function ResetForm() {
   const router = useRouter();
-  const updateMode = useSearchParams().get("mode") === "update";
+  const params = useSearchParams();
+  const updateMode = params.get("mode") === "update";
+  const invited = params.has("invited");
   const { loading, session } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,7 +41,7 @@ export function ResetForm() {
     setError(null);
     try {
       await updatePassword(password);
-      router.replace("/account/login?reset=1");
+      router.replace(invited ? "/admin" : "/account/login?reset=1");
     } catch (err) {
       setError(friendlyAuthError(err));
       setBusy(false);
@@ -48,7 +50,10 @@ export function ResetForm() {
 
   if (updateMode) {
     return (
-      <AuthCard title="Choose a new password" intro="Set a password you haven't used elsewhere.">
+      <AuthCard
+        title={invited ? "Set your password" : "Choose a new password"}
+        intro={invited ? "Welcome to the Barny Branding team. Choose a password to finish setting up your staff account." : "Set a password you haven't used elsewhere."}
+      >
         {loading ? (
           <SkeletonRows rows={2} height="h-12" />
         ) : !session ? (
@@ -60,7 +65,7 @@ export function ResetForm() {
           <form onSubmit={update} className="space-y-4" noValidate>
             {error && <Alert>{error}</Alert>}
             <PasswordInput id="new-password" label="New password" value={password} onChange={setPassword} autoComplete="new-password" hint="At least 8 characters, with a letter and a number." />
-            <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? "Saving…" : "Save password"}</button>
+            <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? "Saving…" : invited ? "Save and continue" : "Save password"}</button>
           </form>
         )}
       </AuthCard>
