@@ -35,7 +35,11 @@ Deno.serve(async (req) => {
       data: { role: 'agent', full_name: full_name || '' },
       redirectTo: `${ADMIN_URL}/admin/set-password?mode=update&invited=1`
     });
-    if (inviteErr) return json({ error: inviteErr.message }, 400);
+    if (inviteErr) {
+      // Only super admins see this. Staff and customer accounts are kept separate.
+      const taken = /already (been )?registered|already exists/i.test(inviteErr.message);
+      return json({ error: taken ? "That email already has an account. Use a different email address for the staff account." : inviteErr.message }, 400);
+    }
 
     const { error: insertErr } = await admin
       .from('admin_users')

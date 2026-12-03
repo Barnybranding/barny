@@ -41,7 +41,7 @@ export function friendlyAuthError(error: unknown) {
   const raw = String((error as { message?: string })?.message ?? "").toLowerCase();
   if (raw.includes("invalid login credentials")) return "The email address or password is incorrect.";
   if (raw.includes("email not confirmed")) return "Please confirm your email address before signing in.";
-  if (raw.includes("already registered") || raw.includes("already been registered")) return "An account already exists for this email. Try signing in or resetting your password.";
+  if (raw.includes("already registered") || raw.includes("already been registered")) return "We couldn't create an account with those details. If you already have an account, sign in or reset your password.";
   if (raw.includes("password should be") || raw.includes("weak password") || raw.includes("at least")) return "Choose a stronger password: at least 8 characters with letters and numbers.";
   if (raw.includes("captcha")) return "The security check didn't pass. Please try again.";
   if (raw.includes("rate limit")) return "Too many attempts. Please wait a few minutes and try again.";
