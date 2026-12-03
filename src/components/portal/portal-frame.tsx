@@ -33,7 +33,7 @@ export function PortalFrame({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="container-page py-6 md:py-10">
-      <div className="grid gap-6 lg:grid-cols-[17rem_1fr] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[17rem_1fr] lg:items-start print:block">
         <nav aria-label="Account" className="card overflow-hidden lg:sticky lg:top-24">
           <ul className="flex overflow-x-auto lg:block lg:divide-y lg:divide-line">
             {NAV.map((n) => {
@@ -68,7 +68,7 @@ export function PortalFrame({ children }: { children: React.ReactNode }) {
 
         <div className="min-w-0">
           {children}
-          <div className="mt-8 lg:hidden">
+          <div className="no-print mt-8 lg:hidden">
             <button
               type="button"
               onClick={async () => { await signOut(); leaveAfterSignOut("/"); }}

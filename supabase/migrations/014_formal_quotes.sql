@@ -144,7 +144,7 @@ begin
   perform set_config('app.system_message', '1', true);
   insert into public.order_messages (order_id, sender_id, sender_role, body, kind, quote_id)
   values (o.id, auth.uid(), 'agent',
-    'Quote ' || o.order_number || '-Q' || next_version || ' is ready: total ' || to_char(o.total_amount, 'FM999,999,999,990.00') ||
+    'Quote ' || o.order_number || '-Q' || next_version || ' is ready: total ₦' || to_char(o.total_amount, 'FM999,999,999,990.00') ||
     ', valid until ' || to_char(expiry, 'DD Mon YYYY') || '. Please review it below and accept it to move on to payment.',
     'quote', new_id);
   return new_id;
@@ -193,7 +193,7 @@ begin
   perform set_config('app.system_message', '1', true);
   insert into public.order_messages (order_id, sender_id, sender_role, body, kind, quote_id)
   values (o.id, auth.uid(), 'customer',
-    'Accepted quote ' || o.order_number || '-Q' || q.version || ' (' || to_char(q.total, 'FM999,999,999,990.00') || '). Next step: payment.',
+    'Accepted quote ' || o.order_number || '-Q' || q.version || ' (₦' || to_char(q.total, 'FM999,999,999,990.00') || '). Next step: payment.',
     'event', q.id);
 end;
 $$;

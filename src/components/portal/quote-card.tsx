@@ -83,7 +83,7 @@ export function QuoteCard({ quote, isLatest, viewer, busy, onAccept, onAskChange
         <p className="mt-3 text-sm text-muted">This quote has expired. Message our team and they&apos;ll send a fresh one.</p>
       )}
       {quote.status !== "withdrawn" && (
-        <Link href={`/account/orders/${quote.order_id}/quote?v=${quote.version}`} className={`mt-3 inline-block text-xs font-semibold text-plum hover:underline ${viewer === "staff" ? "hidden" : ""}`}>View printable quote</Link>
+        <Link href={`${viewer === "staff" ? "/admin" : "/account"}/orders/${quote.order_id}/quote?v=${quote.version}`} className="mt-3 inline-block text-xs font-semibold text-plum hover:underline">View printable quote</Link>
       )}
     </div>
   );
