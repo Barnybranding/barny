@@ -9,7 +9,7 @@ const SAFE_URL = /^https:\/\/res\.cloudinary\.com\//;
 
 // Staff view of the customer's "I've paid" notices. The agent checks the money
 // in the OPay app, then confirms (order becomes paid) or rejects with a reason.
-export function StaffPayments({ orderId, canManage, paymentStatus, onChanged }: { orderId: string; canManage: boolean; paymentStatus: string; onChanged: () => void }) {
+export function StaffPayments({ orderId, canManage, paymentStatus, onChanged, bare = false }: { orderId: string; canManage: boolean; paymentStatus: string; onChanged: () => void; bare?: boolean }) {
   const [payments, setPayments] = useState<OrderPayment[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export function StaffPayments({ orderId, canManage, paymentStatus, onChanged }: 
   if (payments === null || (payments.length === 0 && paymentStatus !== "paid")) return null;
 
   return (
-    <section className="card p-5 sm:p-6">
+    <section className={bare ? "" : "card p-5 sm:p-6"}>
       <h2 className="text-lg font-bold">Payments</h2>
       {error && <div className="mt-3"><Alert>{error}</Alert></div>}
       <ul className="mt-3 space-y-3">

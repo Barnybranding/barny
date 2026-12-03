@@ -1,14 +1,17 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { claimQuote, editOrderItem, getStaffOrder, listQuotes, releaseQuote, saveCharges, sendQuote, takeOverQuote, updateItemPrices, updateOrder } from "@/lib/portal/api";
+import { claimQuote, editOrderItem, getOrderStaffNames, getStaffOrder, listOrderPayments, listQuotes, releaseQuote, saveCharges, sendQuote, takeOverQuote, updateItemPrices, updateOrder } from "@/lib/portal/api";
 import { DELIVERY_STATUSES, dateLabel, humanize, money, ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/portal/format";
-import type { Order, Quote } from "@/lib/portal/types";
+import type { Order, OrderPayment, Quote, StaffName } from "@/lib/portal/types";
 import { quoteExpired, quoteNumber, quoteState } from "@/components/portal/quote-card";
 import { useAuth } from "@/components/portal/auth-provider";
 import { ChatPanel } from "@/components/portal/chat-panel";
 import { StaffPayments } from "@/components/portal/staff-payments";
 import { Alert, EmptyState, SkeletonRows, StatusBadge } from "@/components/portal/ui";
+
+const MAX_UNIT_PRICE = 10_000_000;
+const MAX_FEE = 100_000_000;
 
 type Notice = { tone: "error" | "success"; text: string } | null;
 
@@ -56,10 +59,17 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
     return () => { active = false; };
   }, [orderId, reload, hydrate]);
 
+  const [tab, setTab] = useState<"pricing" | "quote" | "status">("pricing");
+  const [payments, setPayments] = useState<OrderPayment[]>([]);
+  const [staffNames, setStaffNames] = useState<Record<string, StaffName>>({});
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [validDays, setValidDays] = useState("7");
   const [quoteNote, setQuoteNote] = useState("");
-  useEffect(() => { listQuotes(orderId).then(setQuotes).catch(() => {}); }, [orderId, reload]);
+  useEffect(() => {
+    listQuotes(orderId).then(setQuotes).catch(() => {});
+    listOrderPayments(orderId).then(setPayments).catch(() => {});
+    getOrderStaffNames(orderId).then((rows) => setStaffNames(Object.fromEntries(rows.map((r) => [r.user_id, r])))).catch(() => {});
+  }, [orderId, reload]);
 
   if (order === undefined) return <SkeletonRows rows={3} height="h-28" />;
   if (order === null) {
@@ -84,8 +94,9 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
   const deliveryNumber = parseMoney(deliveryFee);
   const feeNumbers = otherFees.map((f) => parseMoney(f.amount));
   const discountNumbers = discounts.map((d) => parseMoney(d.value));
+  const pricesValid = priceNumbers.every((p) => p == null || (p >= 0 && p <= MAX_UNIT_PRICE));
   const feesValid =
-    [deliveryNumber, ...feeNumbers].every((n) => !Number.isNaN(n) && n >= 0) &&
+    [deliveryNumber, ...feeNumbers].every((n) => !Number.isNaN(n) && n >= 0 && n <= MAX_FEE) &&
     otherFees.every((f) => (f.amount.trim() === "" ? f.label.trim() === "" : f.label.trim() !== "")) &&
     discounts.every((d, i) => !Number.isNaN(discountNumbers[i]) && discountNumbers[i] >= 0 && (d.type === "fixed" || discountNumbers[i] <= 100));
   const chargesTotal = (Number.isNaN(deliveryNumber) ? 0 : deliveryNumber) + feeNumbers.reduce((sum, n) => sum + (Number.isNaN(n) ? 0 : n), 0);
@@ -97,7 +108,8 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
   }, []);
   const running = lineSum + chargesTotal - discountAmounts.reduce((x, y) => x + y, 0);
   const anyPriced = priceNumbers.some((p) => p != null);
-  const computedTotal = anyPriced || chargesTotal > 0 ? Math.round(running * 100) / 100 : null;
+  const amountsOk = pricesValid && [deliveryNumber, ...feeNumbers].every((n) => Number.isNaN(n) || n <= MAX_FEE) && discountNumbers.every((n) => Number.isNaN(n) || n <= MAX_FEE);
+  const computedTotal = amountsOk && (anyPriced || chargesTotal > 0) ? Math.round(running * 100) / 100 : null;
   const unpricedCount = priceNumbers.filter((p) => p == null).length;
   const editable = canManage && !["completed", "cancelled"].includes(order.order_status);
 
@@ -154,7 +166,8 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (!order) return;
-    if (!feesValid) return setNotice({ tone: "error", text: "Check the fees: each needs a name and an amount of zero or more." });
+    if (!pricesValid) return setNotice({ tone: "error", text: `Unit prices can't be more than ${money(MAX_UNIT_PRICE)}. Check the prices.` });
+    if (!feesValid) return setNotice({ tone: "error", text: `Check the fees: each needs a name and an amount between ₦0 and ${money(MAX_FEE)}.` });
     await run(async () => {
       const unit: Record<string, number | null> = {};
       order.order_items.forEach((i, idx) => { unit[i.id] = priceNumbers[idx]; });
@@ -204,7 +217,7 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
       </div>
 
       <p className="mt-3 text-sm text-muted">
-        {unclaimed ? "Not claimed yet — claim it to chat and manage this order." : mine ? "Claimed by you." : "Claimed by another agent. You're viewing as a super admin."}
+        {unclaimed ? "Not claimed yet — claim it to chat and manage this order." : mine ? "Claimed by you." : `Claimed by ${staffNames[order.claimed_by!]?.first_name || "another agent"}. You're viewing as a super admin.`}
       </p>
       {notice && <div className="mt-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
 
@@ -236,47 +249,72 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
             </dl>
           </section>
 
-          <StaffPayments orderId={order.id} canManage={canManage} paymentStatus={order.payment_status} onChanged={() => void load()} />
+          <div className="card overflow-hidden">
+            <div role="tablist" aria-label="Order sections" className="flex border-b border-line bg-page/60">
+              {([
+                ["pricing", "Pricing"],
+                ["quote", "Quote & payments"],
+                ["status", "Status & delivery"],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === key}
+                  onClick={() => setTab(key)}
+                  className={`relative flex-1 px-3 py-3.5 text-sm font-semibold ${tab === key ? "bg-surface text-plum shadow-[inset_0_-2px_0_var(--color-plum)]" : "text-muted hover:text-ink"}`}
+                >
+                  {label}
+                  {key === "quote" && payments.some((p) => p.status === "submitted") && <span aria-label="A payment is waiting" className="absolute right-2 top-2 size-2.5 rounded-full bg-danger" />}
+                </button>
+              ))}
+            </div>
+            <div className="p-5 sm:p-6">
+              <div role="tabpanel" className={tab === "quote" ? "space-y-6" : "hidden"}>
+              <StaffPayments orderId={order.id} canManage={canManage} paymentStatus={order.payment_status} onChanged={() => void load()} bare />
 
-          <section className="card p-5 sm:p-6" aria-label="Quote">
-            <h2 className="text-lg font-bold">Quote</h2>
-            {latestQuote ? (
-              <p className="mt-2 text-sm">
-                <span className="font-semibold">{quoteNumber(latestQuote)}</span> · {money(latestQuote.total)} ·{" "}
-                <span className="font-semibold">{quoteState(latestQuote, true, "staff").label}</span>
-                {latestQuote.status === "sent" && !quoteExpired(latestQuote) ? ` · valid until ${dateLabel(latestQuote.valid_until)}` : ""}
-              </p>
-            ) : (
-              <p className="mt-2 text-sm text-muted">No quote sent yet. Price every item, save, then send the quote. The customer accepts it in the chat, and only then sees how to pay.</p>
-            )}
-            {canManage && (
-              <form onSubmit={send} className="mt-4 space-y-3">
-                <div className="flex flex-wrap items-end gap-3">
-                  <div>
-                    <label htmlFor="q-days" className="label">Valid for (days)</label>
-                    <input id="q-days" type="number" min={1} max={60} value={validDays} onChange={(e) => setValidDays(e.target.value)} className="field w-24 py-2" />
-                  </div>
-                  <div className="min-w-48 flex-1">
-                    <label htmlFor="q-note" className="label">Note on the quote <span className="font-normal text-muted">(optional)</span></label>
-                    <input id="q-note" value={quoteNote} maxLength={500} onChange={(e) => setQuoteNote(e.target.value)} placeholder="e.g. includes one design revision" className="field py-2" />
-                  </div>
-                </div>
-                <button type="submit" disabled={!canQuote || busy} className="btn-primary">{latestQuote ? "Send a new quote" : "Send quote to customer"}</button>
-                {!canQuote && (
-                  <p className="text-xs text-muted">
-                    {unsaved ? "Save your changes first; the quote uses the saved prices." : unpricedCount > 0 ? "Price every item to send a quote." : "Not available for this order right now."}
+              <section aria-label="Quote">
+                <h2 className="text-lg font-bold">Quote</h2>
+                {latestQuote ? (
+                  <p className="mt-2 text-sm">
+                    <span className="font-semibold">{quoteNumber(latestQuote)}</span> · {money(latestQuote.total)} ·{" "}
+                    <span className="font-semibold">{quoteState(latestQuote, true, "staff").label}</span>
+                    {latestQuote.status === "sent" && !quoteExpired(latestQuote) ? ` · valid until ${dateLabel(latestQuote.valid_until)}` : ""}
                   </p>
+                ) : (
+                  <p className="mt-2 text-sm text-muted">No quote sent yet. Price every item, save, then send the quote. The customer accepts it in the chat, and only then sees how to pay.</p>
                 )}
-              </form>
-            )}
-          </section>
+                {canManage && (
+                  <form onSubmit={send} className="mt-4 space-y-3">
+                    <div className="flex flex-wrap items-end gap-3">
+                      <div>
+                        <label htmlFor="q-days" className="label">Valid for (days)</label>
+                        <input id="q-days" type="number" min={1} max={60} value={validDays} onChange={(e) => setValidDays(e.target.value)} className="field w-24 py-2" />
+                      </div>
+                      <div className="min-w-48 flex-1">
+                        <label htmlFor="q-note" className="label">Note on the quote <span className="font-normal text-muted">(optional)</span></label>
+                        <input id="q-note" value={quoteNote} maxLength={500} onChange={(e) => setQuoteNote(e.target.value)} placeholder="e.g. includes one design revision" className="field py-2" />
+                      </div>
+                    </div>
+                    <button type="submit" disabled={!canQuote || busy} className="btn-primary">{latestQuote ? "Send a new quote" : "Send quote to customer"}</button>
+                    {!canQuote && (
+                      <p className="text-xs text-muted">
+                        {unsaved ? "Save your changes first; the quote uses the saved prices." : unpricedCount > 0 ? "Price every item to send a quote." : "Not available for this order right now."}
+                      </p>
+                    )}
+                  </form>
+                )}
+              </section>
 
-          <form onSubmit={save} className="card space-y-5 p-5 sm:p-6">
-            <h2 className="text-lg font-bold">Pricing and status</h2>
+              </div>
+
+          <form onSubmit={save} className={tab === "quote" ? "hidden" : "space-y-5"}>
 
             <fieldset disabled={!canManage || busy} className="space-y-5">
+              <div className={tab === "pricing" ? "space-y-5" : "hidden"}>
               <div>
                 <p className="label">Line prices</p>
+                {!pricesValid && <p role="alert" className="mb-2 text-xs font-semibold text-danger">A unit price can&apos;t be more than {money(MAX_UNIT_PRICE)}.</p>}
                 <ul className="divide-y divide-line rounded-xl border border-line">
                   {order.order_items.map((i, idx) => (
                     <li key={i.id} className="flex items-center justify-between gap-3 p-3">
@@ -305,20 +343,21 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <label htmlFor={`price-${i.id}`} className="sr-only">Unit price for {i.product_name}</label>
                         <input
                           id={`price-${i.id}`}
                           type="number"
                           inputMode="decimal"
                           min={0}
+                          max={MAX_UNIT_PRICE}
                           step="0.01"
                           value={prices[i.id] ?? ""}
                           onChange={(e) => setPrices((p) => ({ ...p, [i.id]: e.target.value }))}
                           placeholder="Unit ₦"
                           className="field w-28 py-2"
                         />
-                        <span className="w-24 text-right text-xs text-muted">{priceNumbers[idx] != null ? money(priceNumbers[idx]! * i.quantity) : "—"}</span>
+                        <span className="w-24 truncate text-right text-xs text-muted" title={priceNumbers[idx] != null ? money(priceNumbers[idx]! * i.quantity) : undefined}>{priceNumbers[idx] != null ? money(priceNumbers[idx]! * i.quantity) : "—"}</span>
                       </div>
                     </li>
                   ))}
@@ -329,16 +368,16 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
                 <p className="label mb-0">Charges <span className="font-normal text-muted">(the customer sees every one)</span></p>
                 <div className="flex items-center justify-between gap-4 text-sm">
                   <span className="text-muted">Items</span>
-                  <span className="font-semibold">{anyPriced ? money(lineSum) : "Not priced yet"}</span>
+                  <span className="min-w-0 truncate font-semibold">{!amountsOk ? "Check the amounts" : anyPriced ? money(lineSum) : "Not priced yet"}</span>
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <label htmlFor="delivery-fee" className="text-sm font-semibold">Delivery fee (₦)</label>
-                  <input id="delivery-fee" type="number" inputMode="decimal" min={0} step="0.01" value={deliveryFee} onChange={(e) => setDeliveryFee(e.target.value)} placeholder="0" className="field w-40 py-2 text-right" />
+                  <input id="delivery-fee" type="number" inputMode="decimal" min={0} max={MAX_FEE} step="0.01" value={deliveryFee} onChange={(e) => setDeliveryFee(e.target.value)} placeholder="0" className="field w-40 py-2 text-right" />
                 </div>
                 {otherFees.map((fee, idx) => (
                   <div key={idx} className="grid grid-cols-[1fr_8rem_auto] items-center gap-2">
                     <input aria-label="Fee name" value={fee.label} maxLength={80} onChange={(e) => setOtherFees((list) => list.map((f, j) => (j === idx ? { ...f, label: e.target.value } : f)))} placeholder="e.g. Design fee" className="field py-2" />
-                    <input aria-label="Fee amount in naira" type="number" inputMode="decimal" min={0} step="0.01" value={fee.amount} onChange={(e) => setOtherFees((list) => list.map((f, j) => (j === idx ? { ...f, amount: e.target.value } : f)))} placeholder="₦" className="field py-2 text-right" />
+                    <input aria-label="Fee amount in naira" type="number" inputMode="decimal" min={0} max={MAX_FEE} step="0.01" value={fee.amount} onChange={(e) => setOtherFees((list) => list.map((f, j) => (j === idx ? { ...f, amount: e.target.value } : f)))} placeholder="₦" className="field py-2 text-right" />
                     <button type="button" onClick={() => setOtherFees((list) => list.filter((_, j) => j !== idx))} aria-label="Remove fee" className="px-2 text-muted hover:text-danger">✕</button>
                   </div>
                 ))}
@@ -352,18 +391,21 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
                     </select>
                     <input aria-label="Discount value" type="number" inputMode="decimal" min={0} max={d.type === "percent" ? 100 : undefined} step="0.01" value={d.value} onChange={(e) => setDiscounts((list) => list.map((x, j) => (j === idx ? { ...x, value: e.target.value } : x)))} placeholder={d.type === "percent" ? "%" : "₦"} className="field py-2 text-right" />
                     <button type="button" onClick={() => setDiscounts((list) => list.filter((_, j) => j !== idx))} aria-label="Remove discount" className="px-2 text-muted hover:text-danger">✕</button>
-                    <p className="col-span-4 -mt-1 text-right text-xs text-muted">Takes off {money(discountAmounts[idx] ?? 0)}{d.type === "percent" ? " (percentage of the items)" : ""}</p>
+                    <p className="col-span-4 -mt-1 text-right text-xs text-muted">Takes off {amountsOk ? money(discountAmounts[idx] ?? 0) : "—"}{d.type === "percent" ? " (percentage of the items)" : ""}</p>
                   </div>
                 ))}
                 <button type="button" onClick={() => setDiscounts((list) => [...list, { label: "Discount", type: "percent", value: "" }])} className="block text-sm font-semibold text-plum hover:underline">+ Add a discount</button>
                 <div className="flex items-center justify-between border-t border-line pt-3">
-                  <span className="font-bold">{unpricedCount > 0 ? "Total so far" : "Total the customer pays"}</span>
+                  <span className="shrink-0 font-bold">{unpricedCount > 0 ? "Total so far" : "Total the customer pays"}</span>
                   <span className="text-lg font-extrabold text-plum">{computedTotal != null ? money(computedTotal) : "—"}</span>
                 </div>
                 {unpricedCount > 0 && <p className="text-xs text-muted">{unpricedCount} item{unpricedCount === 1 ? " is" : "s are"} not priced yet, so the total will grow as you price them.</p>}
                 <p className="text-xs text-muted">The total is always the items plus the charges, minus any discount, so nothing is hidden. It&apos;s worked out automatically.</p>
               </div>
 
+              </div>
+
+              <div className={tab === "status" ? "space-y-5" : "hidden"}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="o-status" className="label">Order status</label>
@@ -402,10 +444,14 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
                 <textarea id="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className="field" />
               </div>
 
+              </div>
+
               <button type="submit" className="btn-primary w-full">{busy ? "Saving…" : "Save changes"}</button>
             </fieldset>
             {!canManage && <p className="text-sm text-muted">Claim this order to edit prices and status.</p>}
           </form>
+            </div>
+          </div>
         </div>
       </div>
     </div>

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { claimQuote, listAllOrders, listMyClaimedOrders, listWaitingQuotes } from "@/lib/portal/api";
+import { claimQuote, listAllOrders, listMyClaimedOrders, listStaff, listWaitingQuotes } from "@/lib/portal/api";
 import { dateLabel, money, timeAgo } from "@/lib/portal/format";
 import type { Order } from "@/lib/portal/types";
 import { useAuth } from "@/components/portal/auth-provider";
@@ -38,6 +38,12 @@ export function QueueView() {
   const [data, setData] = useState<{ view: View; rows: Order[] } | null>(null);
   const orders = data && data.view === view ? data.rows : null;
   const [error, setError] = useState<string | null>(null);
+  // Super admins see who holds each order, by first name.
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (role !== "super_admin") return;
+    listStaff().then((rows) => setNames(Object.fromEntries(rows.map((m) => [m.user_id, (m.display_name || m.email).trim().split(" ")[0]])))).catch(() => {});
+  }, [role]);
   const [claiming, setClaiming] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
 
@@ -101,7 +107,7 @@ export function QueueView() {
                     {!o.claimed_by && <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold text-danger ring-1 ring-inset ring-red-200">● Pending quote</span>}
                     {view !== "waiting" && (
                       <span className="rounded-full bg-page px-2.5 py-1 text-xs font-semibold text-muted ring-1 ring-inset ring-line">
-                        {o.claimed_by ? (mine ? "Yours" : "Another agent") : "Unclaimed"}
+                        {o.claimed_by ? (mine ? "Yours" : names[o.claimed_by] ?? "Another agent") : "Unclaimed"}
                       </span>
                     )}
                   </div>
