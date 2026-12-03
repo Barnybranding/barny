@@ -7,7 +7,7 @@ import { corsHeaders, json } from '../_shared/cors.ts';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
-const SITE_URL = Deno.env.get('SITE_URL') || 'https://www.barny.online';
+const ADMIN_URL = Deno.env.get('ADMIN_URL') || 'https://admin.barny.online';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
     const { data: invited, error: inviteErr } = await admin.auth.admin.inviteUserByEmail(email, {
       data: { role: 'agent', full_name: full_name || '' },
-      redirectTo: `${SITE_URL}/account/reset-password?mode=update&invited=1`
+      redirectTo: `${ADMIN_URL}/admin/set-password?mode=update&invited=1`
     });
     if (inviteErr) return json({ error: inviteErr.message }, 400);
 
