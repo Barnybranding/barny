@@ -135,11 +135,12 @@ Deno.serve(async (req) => {
     if (NEVER_EMAIL.test(to)) return json({ ok: true, skipped: 'test address' });
 
     const [{ data: staff }, orderRes] = await Promise.all([
-      admin.from('admin_users').select('user_id').eq('user_id', n.recipient_user_id).maybeSingle(),
+      admin.from('admin_users').select('user_id, active').eq('user_id', n.recipient_user_id).maybeSingle(),
       n.order_id
         ? admin.from('orders').select('order_number, order_status, customers(full_name)').eq('id', n.order_id).maybeSingle()
         : Promise.resolve({ data: null }),
     ]);
+    if (staff && staff.active === false) return json({ ok: true, skipped: 'deactivated staff' });
     const order = orderRes.data as { order_number: string; order_status: string; customers: { full_name: string } | null } | null;
 
     const content = describe(n, {

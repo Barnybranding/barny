@@ -88,7 +88,7 @@ export type AppNotification = {
   created_at: string;
 };
 
-export type StaffMember = { user_id: string; email: string; role: "agent" | "super_admin"; created_at: string; display_name: string | null };
+export type StaffMember = { user_id: string; email: string; role: "agent" | "super_admin"; created_at: string; display_name: string | null; active: boolean; open_orders: number };
 
 export type StaffName = { user_id: string; role: "agent" | "super_admin"; first_name: string };
 
