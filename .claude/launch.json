@@ -2,10 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "barny-static",
-      "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8402"],
-      "port": 8402
+      "name": "barny-next",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["next", "start", "-p", "3100"],
+      "port": 3100
     }
   ]
 }
