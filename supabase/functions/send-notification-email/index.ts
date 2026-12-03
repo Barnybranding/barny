@@ -13,6 +13,7 @@ const FROM_EMAIL = Deno.env.get('NOTIFICATION_FROM_EMAIL') || 'Barny Branding Co
 const REPLY_TO = Deno.env.get('NOTIFICATION_REPLY_TO') || 'barnybranding@gmail.com';
 const WEBHOOK_SECRET = Deno.env.get('NOTIFICATION_WEBHOOK_SECRET');
 const SITE_URL = Deno.env.get('SITE_URL') || 'https://www.barny.online';
+const ADMIN_URL = Deno.env.get('ADMIN_URL') || 'https://admin.barny.online';
 
 // Addresses used for automated testing never receive real mail; sending to
 // them only produces bounces, which hurt the domain's reputation.
@@ -78,7 +79,7 @@ function describe(
 }
 
 function render(c: Content) {
-  const url = `${SITE_URL}${c.path}`;
+  const url = `${c.path.startsWith('/admin') ? ADMIN_URL : SITE_URL}${c.path}`;
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(c.heading)}</title></head>
 <body style="margin:0;padding:0;background:#f4f2f7;">

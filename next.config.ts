@@ -22,8 +22,18 @@ const nextConfig: NextConfig = {
     loader: "custom",
     loaderFile: "./src/lib/cloudinary-loader.ts",
   },
+  // The staff area lives on its own address. admin.barny.online/ opens the
+  // console, and the public site sends any /admin address there.
+  async rewrites() {
+    return {
+      beforeFiles: [{ source: "/", has: [{ type: "host", value: "admin.barny.online" }], destination: "/admin" }],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async redirects() {
     return [
+      { source: "/admin/:path*", has: [{ type: "host", value: "www.barny.online" }], destination: "https://admin.barny.online/admin/:path*", permanent: false },
       { source: "/barny-ordering-site.html", destination: "/", permanent: true },
       { source: "/index.html", destination: "/", permanent: true },
       // Old portal addresses (still linked from emails and bookmarks).
