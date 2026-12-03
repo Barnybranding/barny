@@ -25,8 +25,13 @@ export default function OrdersPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-extrabold tracking-tight">{profile?.full_name ? `Welcome, ${profile.full_name.split(" ")[0]}` : "My orders"}</h1>
-      <p className="mt-1 text-muted">Follow your quotes and orders, and chat with our team.</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight">{profile?.full_name ? `Welcome, ${profile.full_name.split(" ")[0]}` : "My orders"}</h1>
+          <p className="mt-1 text-muted">Follow your quotes and orders, and chat with our team.</p>
+        </div>
+        <Link href="/categories" className="btn-primary">Place an order</Link>
+      </div>
 
       <div className="mt-8">
         {error ? (

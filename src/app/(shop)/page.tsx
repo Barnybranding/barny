@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCategoryRails } from "@/lib/catalogue";
 import { ProductCard } from "@/components/product-card";
 import { ProductRail } from "@/components/product-rail";
+import { NewToBarny } from "@/components/new-to-barny";
 import { ArrowRightIcon, BoxIcon, ChatIcon, CheckIcon, ClockIcon, PhoneIcon, SearchIcon } from "@/components/icons";
 import { SITE } from "@/lib/site";
 
@@ -62,6 +63,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <NewToBarny />
 
       <section className="container-page mt-10" aria-labelledby="categories-heading">
         <h2 id="categories-heading" className="text-xl font-bold tracking-tight">Shop by category</h2>

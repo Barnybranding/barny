@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getCategories } from "@/lib/catalogue";
 import { SITE } from "@/lib/site";
 import { AccountLink, CartLink } from "./header-client";
-import { PhoneIcon, SearchIcon } from "./icons";
+import { MailIcon, PhoneIcon, SearchIcon } from "./icons";
 
 export async function SiteHeader() {
   const categories = await getCategories();
@@ -41,6 +41,9 @@ export async function SiteHeader() {
         </form>
 
         <div className="ml-auto flex items-center gap-1">
+          <a href={`mailto:${SITE.email}`} className="hidden items-center gap-2 px-3 py-2 text-sm font-semibold hover:bg-page lg:flex">
+            <MailIcon /> Help
+          </a>
           <AccountLink />
           <CartLink />
         </div>

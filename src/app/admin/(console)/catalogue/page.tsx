@@ -10,7 +10,7 @@ import { ProductEditor } from "./product-editor";
 const LANES = { instant: "Fixed price", estimate: "Estimate", bespoke: "Bespoke" } as const;
 const PAGE = 40;
 
-function CategoryEditor({ categories, onChanged, onNotice }: { categories: AdminCategory[]; onChanged: () => void; onNotice: (n: { tone: "error" | "success"; text: string }) => void }) {
+function CategoryEditor({ categories, counts, onChanged, onNotice }: { categories: AdminCategory[]; counts: Record<string, number>; onChanged: () => void; onNotice: (n: { tone: "error" | "success"; text: string }) => void }) {
   const [editing, setEditing] = useState<AdminCategory | "new" | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -79,7 +79,7 @@ function CategoryEditor({ categories, onChanged, onNotice }: { categories: Admin
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div>
               <p className="font-semibold">{c.name}</p>
-              <p className="text-xs text-muted">Order {c.sort_order}{c.description ? ` · ${c.description}` : ""}</p>
+              <p className="text-xs text-muted">{counts[c.id] ?? 0} {(counts[c.id] ?? 0) === 1 ? "product" : "products"} · Order {c.sort_order}{c.description ? ` · ${c.description}` : ""}</p>
             </div>
             <div className="flex gap-2">
               <button type="button" onClick={() => open(c)} className="btn-secondary px-4 py-2">Edit</button>
@@ -150,7 +150,12 @@ function CatalogueManager() {
         {!categories || !products ? (
           <SkeletonRows rows={5} height="h-16" />
         ) : tab === "categories" ? (
-          <CategoryEditor categories={categories} onChanged={load} onNotice={setNotice} />
+          <CategoryEditor
+            categories={categories}
+            counts={products.reduce<Record<string, number>>((acc, p) => { acc[p.category_id] = (acc[p.category_id] ?? 0) + 1; return acc; }, {})}
+            onChanged={load}
+            onNotice={setNotice}
+          />
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-3">
