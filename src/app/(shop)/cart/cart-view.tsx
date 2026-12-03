@@ -130,6 +130,7 @@ function Checkout({ items, session }: { items: CartItem[]; session: Session }) {
       </div>
       {error && <p role="alert" className="rounded-xl bg-danger/10 p-3 text-sm text-danger">{error}</p>}
       <button type="submit" disabled={busy} className="btn-primary w-full">{busy ? "Sending…" : "Send quote request"}</button>
+      <p className="text-center text-xs text-muted">By sending a request you agree to our <Link href="/terms" className="font-semibold text-plum underline">Terms</Link> and <Link href="/privacy" className="font-semibold text-plum underline">Privacy Policy</Link>. No payment is taken now.</p>
       <p className="text-xs leading-relaxed text-muted">No payment now. An agent will confirm specifications and send your price in your order chat.</p>
     </form>
   );

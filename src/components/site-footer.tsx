@@ -38,6 +38,13 @@ export async function SiteFooter() {
             <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
             <li><Link href="/account" className="hover:text-white">My account</Link></li>
           </ul>
+          <p className="mt-6 text-sm font-semibold text-white">Policies</p>
+          <ul className="mt-3 space-y-2 text-sm">
+            <li><Link href="/terms" className="hover:text-white">Terms of Service</Link></li>
+            <li><Link href="/privacy" className="hover:text-white">Privacy Policy</Link></li>
+            <li><Link href="/refunds" className="hover:text-white">Refunds &amp; Cancellations</Link></li>
+            <li><Link href="/artwork-policy" className="hover:text-white">Artwork &amp; Proofs</Link></li>
+          </ul>
         </div>
       </div>
       <div className="border-t border-white/10">

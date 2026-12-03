@@ -62,6 +62,7 @@ export default function RegisterPage() {
             <input id="company" autoComplete="organization" value={form.companyName} onChange={set("companyName")} className="field" />
           </div>
         </div>
+        <p className="text-xs text-muted">By creating an account you agree to our <Link href="/terms" className="font-semibold text-plum underline">Terms of Service</Link> and <Link href="/privacy" className="font-semibold text-plum underline">Privacy Policy</Link>.</p>
         <Turnstile onToken={setCaptcha} resetSignal={captchaReset} />
         <button type="submit" disabled={busy || !captcha} className="btn-primary w-full">{busy ? "Creating account…" : "Create account"}</button>
       </form>
