@@ -2,7 +2,7 @@
 import { getSupabase } from "@/lib/supabase-browser";
 import { SUPABASE_URL } from "@/lib/site";
 import type {
-  AdminCategory, AdminProduct, AppNotification, Customer, Message, Order, OrderItem, StaffMember,
+  AdminCategory, AdminProduct, AppNotification, Customer, Message, Order, OrderCharge, OrderItem, StaffMember,
 } from "./types";
 
 const db = () => getSupabase();
@@ -53,6 +53,7 @@ export async function listMyOrders(): Promise<Order[]> {
       `id, order_number, order_date, total_amount, payment_status, order_status, delivery_status,
        expected_delivery_date, actual_delivery_date, tracking_number, claimed_by, claimed_at, notes, delivery_address,
        order_items(id, product_name, quantity, unit_price, subtotal),
+       order_charges(id, kind, label, amount, sort_order),
        customers!inner(id, full_name, email, phone, company_name, auth_user_id)`,
     )
     .eq("customers.auth_user_id", id)
@@ -69,6 +70,7 @@ export async function getMyOrder(orderId: string): Promise<Order | null> {
       `id, order_number, order_date, total_amount, payment_status, order_status, delivery_status, delivery_address,
        expected_delivery_date, actual_delivery_date, tracking_number, notes, claimed_by, claimed_at,
        order_items(id, product_name, quantity, unit_price, subtotal),
+       order_charges(id, kind, label, amount, sort_order),
        order_status_history(id, status, description, created_at),
        customers!inner(id, full_name, email, phone, company_name, auth_user_id)`,
     )
@@ -105,7 +107,7 @@ export async function listAllOrders(): Promise<Order[]> {
 export async function getStaffOrder(orderId: string): Promise<Order | null> {
   const { data, error } = await db()
     .from("orders")
-    .select(`${STAFF_ORDER}, order_status_history(id, status, description, created_at)`)
+    .select(`${STAFF_ORDER}, order_charges(id, kind, label, amount, sort_order), order_status_history(id, status, description, created_at)`)
     .eq("id", orderId)
     .maybeSingle();
   if (error) throw error;
@@ -129,7 +131,6 @@ export type OrderChanges = {
   order_status: string;
   payment_status: string;
   delivery_status: string;
-  total_amount: number | null;
   expected_delivery_date: string | null;
   tracking_number: string | null;
   delivery_address: string | null;
@@ -141,15 +142,33 @@ export async function updateOrder(orderId: string, changes: OrderChanges) {
   if (error) throw error;
 }
 
-export async function updateItemPrices(items: Pick<OrderItem, "id" | "quantity">[], prices: Record<string, number | null>) {
+// Only lines whose price actually changed are written, so saving an order
+// never disturbs prices (or the total) that nobody touched.
+export async function updateItemPrices(items: Pick<OrderItem, "id" | "quantity" | "unit_price">[], prices: Record<string, number | null>) {
   for (const item of items) {
     const unit = prices[item.id] ?? null;
+    if (unit === item.unit_price) continue;
     const { error } = await db()
       .from("order_items")
       .update({ unit_price: unit, subtotal: unit == null ? null : Math.round(unit * item.quantity * 100) / 100 })
       .eq("id", item.id);
     if (error) throw error;
   }
+}
+
+export type ChargeInput = Pick<OrderCharge, "kind" | "label" | "amount">;
+
+// Replaces the order's charges with exactly this list. The database adds
+// them (with the line prices) into the order total.
+export async function saveCharges(orderId: string, charges: ChargeInput[]) {
+  const uid = await userId();
+  const { error: delError } = await db().from("order_charges").delete().eq("order_id", orderId);
+  if (delError) throw delError;
+  if (charges.length === 0) return;
+  const { error } = await db().from("order_charges").insert(
+    charges.map((c, i) => ({ order_id: orderId, kind: c.kind, label: c.label.trim(), amount: c.amount, sort_order: i, created_by: uid })),
+  );
+  if (error) throw error;
 }
 
 export async function listStaff(): Promise<StaffMember[]> {

@@ -36,6 +36,7 @@ export function OrderView({ orderId }: { orderId: string }) {
 
   const history = [...(order.order_status_history ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const priced = order.order_items.some((i) => i.unit_price != null);
+  const charges = [...(order.order_charges ?? [])].sort((x, y) => (x.kind === y.kind ? x.sort_order - y.sort_order : x.kind === "delivery" ? -1 : 1));
 
   return (
     <div>
@@ -64,7 +65,7 @@ export function OrderView({ orderId }: { orderId: string }) {
           </section>
 
           <section className="card overflow-hidden">
-            <h2 className="p-5 text-lg font-bold sm:px-6">Items</h2>
+            <h2 className="p-5 text-lg font-bold sm:px-6">Items and charges</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-y border-line bg-page text-xs uppercase tracking-wide text-muted">
@@ -82,6 +83,12 @@ export function OrderView({ orderId }: { orderId: string }) {
                       <td className="px-3 py-3">{i.quantity.toLocaleString("en-NG")}</td>
                       <td className="px-3 py-3 text-right">{money(i.unit_price, "—")}</td>
                       <td className="px-5 py-3 text-right sm:px-6">{money(i.subtotal, "—")}</td>
+                    </tr>
+                  ))}
+                  {charges.map((c) => (
+                    <tr key={c.id} className="bg-page/60">
+                      <td className="px-5 py-3 text-muted sm:px-6" colSpan={3}>{c.label}</td>
+                      <td className="px-5 py-3 text-right sm:px-6">{money(c.amount)}</td>
                     </tr>
                   ))}
                 </tbody>

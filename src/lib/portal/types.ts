@@ -18,6 +18,14 @@ export type OrderItem = {
   subtotal: number | null;
 };
 
+export type OrderCharge = {
+  id: string;
+  kind: "delivery" | "other";
+  label: string;
+  amount: number;
+  sort_order: number;
+};
+
 export type StatusHistoryEntry = {
   id: string;
   status: string;
@@ -50,6 +58,7 @@ export type Order = {
   claimed_by: string | null;
   claimed_at: string | null;
   order_items: OrderItem[];
+  order_charges?: OrderCharge[];
   order_status_history?: StatusHistoryEntry[];
   customers?: Customer | null;
 };
