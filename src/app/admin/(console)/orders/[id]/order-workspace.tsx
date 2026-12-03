@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { claimQuote, getStaffOrder, releaseQuote, saveCharges, takeOverQuote, updateItemPrices, updateOrder } from "@/lib/portal/api";
+import { claimQuote, editOrderItem, getStaffOrder, releaseQuote, saveCharges, takeOverQuote, updateItemPrices, updateOrder } from "@/lib/portal/api";
 import { DELIVERY_STATUSES, humanize, money, ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/portal/format";
 import type { Order } from "@/lib/portal/types";
 import { useAuth } from "@/components/portal/auth-provider";
@@ -20,6 +20,7 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [deliveryFee, setDeliveryFee] = useState("");
   const [otherFees, setOtherFees] = useState<{ label: string; amount: string }[]>([]);
+  const [discounts, setDiscounts] = useState<{ label: string; type: "fixed" | "percent"; value: string }[]>([]);
   const [expected, setExpected] = useState("");
   const [tracking, setTracking] = useState("");
   const [address, setAddress] = useState("");
@@ -32,6 +33,10 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
     const delivery = charges.find((c) => c.kind === "delivery");
     setDeliveryFee(delivery ? String(delivery.amount) : "");
     setOtherFees(charges.filter((c) => c.kind === "other").sort((a, b) => a.sort_order - b.sort_order).map((c) => ({ label: c.label, amount: String(c.amount) })));
+    setDiscounts(
+      charges.filter((c) => c.kind === "discount").sort((a, b) => a.sort_order - b.sort_order)
+        .map((c) => ({ label: c.label, type: c.discount_type ?? "fixed", value: String(c.discount_value ?? c.amount) })),
+    );
     setExpected(o.expected_delivery_date ?? "");
     setTracking(o.tracking_number ?? "");
     setAddress(o.delivery_address ?? "");
@@ -68,13 +73,38 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
     return raw === "" || raw == null || Number.isNaN(Number(raw)) ? null : Number(raw);
   });
   const lineSum = order.order_items.reduce((sum, i, idx) => sum + (priceNumbers[idx] ?? 0) * i.quantity, 0);
-  const allPriced = priceNumbers.every((p) => p != null);
   const parseMoney = (raw: string) => (raw.trim() === "" ? 0 : Number(raw));
   const deliveryNumber = parseMoney(deliveryFee);
   const feeNumbers = otherFees.map((f) => parseMoney(f.amount));
-  const feesValid = [deliveryNumber, ...feeNumbers].every((n) => !Number.isNaN(n) && n >= 0) && otherFees.every((f) => f.amount.trim() === "" ? f.label.trim() === "" : f.label.trim() !== "");
+  const discountNumbers = discounts.map((d) => parseMoney(d.value));
+  const feesValid =
+    [deliveryNumber, ...feeNumbers].every((n) => !Number.isNaN(n) && n >= 0) &&
+    otherFees.every((f) => (f.amount.trim() === "" ? f.label.trim() === "" : f.label.trim() !== "")) &&
+    discounts.every((d, i) => !Number.isNaN(discountNumbers[i]) && discountNumbers[i] >= 0 && (d.type === "fixed" || discountNumbers[i] <= 100));
   const chargesTotal = (Number.isNaN(deliveryNumber) ? 0 : deliveryNumber) + feeNumbers.reduce((sum, n) => sum + (Number.isNaN(n) ? 0 : n), 0);
-  const computedTotal = allPriced ? Math.round((lineSum + chargesTotal) * 100) / 100 : null;
+  // Mirrors the database: percentages apply to the items, and discounts never take the total below zero.
+  const discountAmounts = discounts.reduce<number[]>((taken, d, i) => {
+    const left = lineSum + chargesTotal - taken.reduce((x, y) => x + y, 0);
+    const raw = Number.isNaN(discountNumbers[i]) ? 0 : discountNumbers[i];
+    return [...taken, Math.max(0, Math.min(d.type === "percent" ? Math.round(lineSum * raw) / 100 : raw, left))];
+  }, []);
+  const running = lineSum + chargesTotal - discountAmounts.reduce((x, y) => x + y, 0);
+  const anyPriced = priceNumbers.some((p) => p != null);
+  const computedTotal = anyPriced || chargesTotal > 0 ? Math.round(running * 100) / 100 : null;
+  const unpricedCount = priceNumbers.filter((p) => p == null).length;
+  const editable = canManage && !["completed", "cancelled"].includes(order.order_status);
+
+  async function changeQuantity(item: Order["order_items"][number], quantity: number) {
+    if (!order || quantity === item.quantity) return;
+    if (quantity === 0 && !confirm(`Remove ${item.product_name} from this order?`)) return;
+    await run(async () => {
+      // Keep any prices typed but not yet saved, then change the quantity.
+      const unit: Record<string, number | null> = {};
+      order.order_items.forEach((i, idx) => { unit[i.id] = priceNumbers[idx]; });
+      await updateItemPrices(order.order_items, unit);
+      await editOrderItem(item.id, quantity);
+    }, quantity === 0 ? "Item removed. The total has been recalculated." : "Quantity updated. The total has been recalculated.");
+  }
 
   async function run(action: () => Promise<void>, success: string) {
     setBusy(true);
@@ -101,6 +131,9 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
       const charges = [
         ...(deliveryNumber > 0 ? [{ kind: "delivery" as const, label: "Delivery fee", amount: deliveryNumber }] : []),
         ...otherFees.filter((f) => f.label.trim() && f.amount.trim() !== "").map((f) => ({ kind: "other" as const, label: f.label.trim(), amount: Number(f.amount) })),
+        ...discounts.filter((d) => d.value.trim() !== "" && Number(d.value) > 0).map((d) => ({
+          kind: "discount" as const, label: d.label.trim() || "Discount", amount: 0, discount_type: d.type, discount_value: Number(d.value),
+        })),
       ];
       await saveCharges(order.id, charges);
       await updateOrder(order.id, {
@@ -189,7 +222,28 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
                     <li key={i.id} className="flex items-center justify-between gap-3 p-3">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold">{i.product_name}</p>
-                        <p className="text-xs text-muted">Qty {i.quantity.toLocaleString("en-NG")}</p>
+                        <div className="mt-1 flex items-center gap-2 text-xs text-muted">
+                          <label htmlFor={`qty-${i.id}`}>Qty</label>
+                          <input
+                            id={`qty-${i.id}`}
+                            key={`${i.id}-${i.quantity}`}
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            defaultValue={i.quantity}
+                            disabled={!editable || busy}
+                            onBlur={(e) => {
+                              const q = Math.floor(Number(e.target.value));
+                              if (!Number.isFinite(q) || q < 1) { e.target.value = String(i.quantity); return; }
+                              void changeQuantity(i, q);
+                            }}
+                            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
+                            className="field w-20 px-2 py-1 text-xs"
+                          />
+                          {order.order_items.length > 1 && (
+                            <button type="button" disabled={!editable || busy} onClick={() => void changeQuantity(i, 0)} className="font-semibold text-danger hover:underline">Remove</button>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <label htmlFor={`price-${i.id}`} className="sr-only">Unit price for {i.product_name}</label>
@@ -215,7 +269,7 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
                 <p className="label mb-0">Charges <span className="font-normal text-muted">(the customer sees every one)</span></p>
                 <div className="flex items-center justify-between gap-4 text-sm">
                   <span className="text-muted">Items</span>
-                  <span className="font-semibold">{allPriced ? money(lineSum) : "Price every item first"}</span>
+                  <span className="font-semibold">{anyPriced ? money(lineSum) : "Not priced yet"}</span>
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <label htmlFor="delivery-fee" className="text-sm font-semibold">Delivery fee (₦)</label>
@@ -229,11 +283,25 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
                   </div>
                 ))}
                 <button type="button" onClick={() => setOtherFees((list) => [...list, { label: "", amount: "" }])} className="text-sm font-semibold text-plum hover:underline">+ Add another fee</button>
+                {discounts.map((d, idx) => (
+                  <div key={idx} className="grid grid-cols-[1fr_5.5rem_6rem_auto] items-center gap-2">
+                    <input aria-label="Discount name" value={d.label} maxLength={80} onChange={(e) => setDiscounts((list) => list.map((x, j) => (j === idx ? { ...x, label: e.target.value } : x)))} placeholder="Discount" className="field py-2" />
+                    <select aria-label="Discount type" value={d.type} onChange={(e) => setDiscounts((list) => list.map((x, j) => (j === idx ? { ...x, type: e.target.value as "fixed" | "percent" } : x)))} className="field px-2 py-2">
+                      <option value="fixed">₦ off</option>
+                      <option value="percent">% off</option>
+                    </select>
+                    <input aria-label="Discount value" type="number" inputMode="decimal" min={0} max={d.type === "percent" ? 100 : undefined} step="0.01" value={d.value} onChange={(e) => setDiscounts((list) => list.map((x, j) => (j === idx ? { ...x, value: e.target.value } : x)))} placeholder={d.type === "percent" ? "%" : "₦"} className="field py-2 text-right" />
+                    <button type="button" onClick={() => setDiscounts((list) => list.filter((_, j) => j !== idx))} aria-label="Remove discount" className="px-2 text-muted hover:text-danger">✕</button>
+                    <p className="col-span-4 -mt-1 text-right text-xs text-muted">Takes off {money(discountAmounts[idx] ?? 0)}{d.type === "percent" ? " (percentage of the items)" : ""}</p>
+                  </div>
+                ))}
+                <button type="button" onClick={() => setDiscounts((list) => [...list, { label: "Discount", type: "percent", value: "" }])} className="block text-sm font-semibold text-plum hover:underline">+ Add a discount</button>
                 <div className="flex items-center justify-between border-t border-line pt-3">
-                  <span className="font-bold">Total the customer pays</span>
+                  <span className="font-bold">{unpricedCount > 0 ? "Total so far" : "Total the customer pays"}</span>
                   <span className="text-lg font-extrabold text-plum">{computedTotal != null ? money(computedTotal) : "—"}</span>
                 </div>
-                <p className="text-xs text-muted">The total is always the items plus the charges above, so nothing is hidden. It&apos;s worked out automatically.</p>
+                {unpricedCount > 0 && <p className="text-xs text-muted">{unpricedCount} item{unpricedCount === 1 ? " is" : "s are"} not priced yet, so the total will grow as you price them.</p>}
+                <p className="text-xs text-muted">The total is always the items plus the charges, minus any discount, so nothing is hidden. It&apos;s worked out automatically.</p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">

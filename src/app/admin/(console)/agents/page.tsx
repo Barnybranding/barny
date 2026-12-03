@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { inviteAgent, listStaff, manageAgent } from "@/lib/portal/api";
+import { inviteAgent, listStaff, manageAgent, setStaffDisplayName } from "@/lib/portal/api";
 import { validEmail } from "@/lib/portal/auth";
 import { dateLabel } from "@/lib/portal/format";
 import type { StaffMember } from "@/lib/portal/types";
@@ -52,6 +52,22 @@ function StaffManager() {
     }
   }
 
+  async function rename(member: StaffMember) {
+    const next = prompt(`Name shown to customers and colleagues for ${member.email}`, member.display_name ?? "");
+    if (next == null || next.trim() === (member.display_name ?? "")) return;
+    setBusy(member.user_id);
+    setNotice(null);
+    try {
+      await setStaffDisplayName(member.user_id, next);
+      setNotice({ tone: "success", text: "Name updated." });
+      load();
+    } catch (err) {
+      setNotice({ tone: "error", text: (err as Error).message });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <div className="max-w-4xl">
       <h1 className="text-2xl font-extrabold tracking-tight">Staff</h1>
@@ -81,8 +97,11 @@ function StaffManager() {
               return (
                 <li key={m.user_id} className="card flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
                   <div>
-                    <p className="font-semibold">{m.email} {me && <span className="text-sm font-normal text-muted">(you)</span>}</p>
+                    <p className="font-semibold">{m.display_name || "No name set"} <span className="font-normal text-muted">· {m.email}</span> {me && <span className="text-sm font-normal text-muted">(you)</span>}</p>
                     <p className="text-sm text-muted">{m.role === "super_admin" ? "Super admin" : "Agent"} · joined {dateLabel(m.created_at)}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={busy === m.user_id} onClick={() => void rename(m)} className="btn-secondary px-4 py-2">Rename</button>
                   </div>
                   {!me && (
                     <div className="flex flex-wrap gap-2">

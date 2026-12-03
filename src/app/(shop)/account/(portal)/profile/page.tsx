@@ -42,8 +42,8 @@ export default function ProfilePage() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="text-3xl font-extrabold tracking-tight">My profile</h1>
-      <p className="mt-1 text-muted">These details are used on your quotes and deliveries.</p>
+      <h1 className="text-3xl font-extrabold tracking-tight">My account</h1>
+      <p className="mt-1 text-muted">Your details, used on quotes and deliveries.</p>
       <div className="mt-8">
         {!form ? (
           message ? <Alert>{message.text}</Alert> : <SkeletonRows rows={3} height="h-14" />

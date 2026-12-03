@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
 
     const { error: insertErr } = await admin
       .from('admin_users')
-      .insert({ user_id: invited.user.id, role: 'agent' });
+      .insert({ user_id: invited.user.id, role: 'agent', display_name: String(full_name || '').trim().slice(0, 60) || null });
     if (insertErr) {
       await admin.auth.admin.deleteUser(invited.user.id);
       return json({ error: insertErr.message }, 400);

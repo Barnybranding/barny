@@ -2,15 +2,21 @@
 import { getSupabase } from "@/lib/supabase-browser";
 import { SUPABASE_URL } from "@/lib/site";
 import type {
-  AdminCategory, AdminProduct, AppNotification, Customer, Message, Order, OrderCharge, OrderItem, StaffMember,
+  AdminCategory, AdminProduct, AppNotification, Customer, Message, Order, OrderCharge, OrderItem, StaffMember, StaffName,
 } from "./types";
 
 const db = () => getSupabase();
 
+// Reads the session held in the browser (refreshed automatically), so a brief
+// network hiccup never looks like being signed out. If there is genuinely no
+// session, sign out locally so every screen agrees and sends you to sign in.
 async function userId() {
-  const { data } = await db().auth.getUser();
-  if (!data.user) throw new Error("You need to sign in again.");
-  return data.user.id;
+  const { data } = await db().auth.getSession();
+  if (!data.session) {
+    await db().auth.signOut({ scope: "local" });
+    throw new Error("Your session has ended. Please sign in again.");
+  }
+  return data.session.user.id;
 }
 
 async function callEdgeFunction<T = unknown>(name: string, body: unknown): Promise<T> {
@@ -53,7 +59,7 @@ export async function listMyOrders(): Promise<Order[]> {
       `id, order_number, order_date, total_amount, payment_status, order_status, delivery_status,
        expected_delivery_date, actual_delivery_date, tracking_number, claimed_by, claimed_at, notes, delivery_address,
        order_items(id, product_name, quantity, unit_price, subtotal),
-       order_charges(id, kind, label, amount, sort_order),
+       order_charges(id, kind, label, amount, sort_order, discount_type, discount_value),
        customers!inner(id, full_name, email, phone, company_name, auth_user_id)`,
     )
     .eq("customers.auth_user_id", id)
@@ -70,7 +76,7 @@ export async function getMyOrder(orderId: string): Promise<Order | null> {
       `id, order_number, order_date, total_amount, payment_status, order_status, delivery_status, delivery_address,
        expected_delivery_date, actual_delivery_date, tracking_number, notes, claimed_by, claimed_at,
        order_items(id, product_name, quantity, unit_price, subtotal),
-       order_charges(id, kind, label, amount, sort_order),
+       order_charges(id, kind, label, amount, sort_order, discount_type, discount_value),
        order_status_history(id, status, description, created_at),
        customers!inner(id, full_name, email, phone, company_name, auth_user_id)`,
     )
@@ -107,7 +113,7 @@ export async function listAllOrders(): Promise<Order[]> {
 export async function getStaffOrder(orderId: string): Promise<Order | null> {
   const { data, error } = await db()
     .from("orders")
-    .select(`${STAFF_ORDER}, order_charges(id, kind, label, amount, sort_order), order_status_history(id, status, description, created_at)`)
+    .select(`${STAFF_ORDER}, order_charges(id, kind, label, amount, sort_order, discount_type, discount_value), order_status_history(id, status, description, created_at)`)
     .eq("id", orderId)
     .maybeSingle();
   if (error) throw error;
@@ -156,7 +162,7 @@ export async function updateItemPrices(items: Pick<OrderItem, "id" | "quantity" 
   }
 }
 
-export type ChargeInput = Pick<OrderCharge, "kind" | "label" | "amount">;
+export type ChargeInput = Pick<OrderCharge, "kind" | "label" | "amount"> & { discount_type?: "fixed" | "percent"; discount_value?: number };
 
 // Replaces the order's charges with exactly this list. The database adds
 // them (with the line prices) into the order total.
@@ -166,7 +172,13 @@ export async function saveCharges(orderId: string, charges: ChargeInput[]) {
   if (delError) throw delError;
   if (charges.length === 0) return;
   const { error } = await db().from("order_charges").insert(
-    charges.map((c, i) => ({ order_id: orderId, kind: c.kind, label: c.label.trim(), amount: c.amount, sort_order: i, created_by: uid })),
+    charges.map((c, i) => ({
+      order_id: orderId, kind: c.kind, label: c.label.trim(), sort_order: i, created_by: uid,
+      // A discount's amount is worked out by the database from its type and value.
+      amount: c.kind === "discount" ? 0 : c.amount,
+      discount_type: c.kind === "discount" ? c.discount_type : null,
+      discount_value: c.kind === "discount" ? c.discount_value : null,
+    })),
   );
   if (error) throw error;
 }
@@ -176,6 +188,23 @@ export async function listStaff(): Promise<StaffMember[]> {
   if (error) throw error;
   return (data ?? []) as StaffMember[];
 }
+// Set a quantity of 0 to remove the line. The database decides who may edit.
+export async function editOrderItem(itemId: string, quantity: number) {
+  const { error } = await db().rpc("edit_order_item", { target_item_id: itemId, new_quantity: quantity });
+  if (error) throw error;
+}
+
+export async function getOrderStaffNames(orderId: string): Promise<StaffName[]> {
+  const { data, error } = await db().rpc("order_staff_names", { target_order_id: orderId });
+  if (error) return [];
+  return (data ?? []) as StaffName[];
+}
+
+export async function setStaffDisplayName(userId: string, name: string) {
+  const { error } = await db().rpc("set_staff_display_name", { target_user_id: userId, new_name: name });
+  if (error) throw error;
+}
+
 export const inviteAgent = (email: string, full_name: string) => callEdgeFunction("create-agent", { email, full_name });
 export const manageAgent = (action: "promote" | "demote" | "deactivate", user_id: string) =>
   callEdgeFunction("manage-agent", { action, user_id });

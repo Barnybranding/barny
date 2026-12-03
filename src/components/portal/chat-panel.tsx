@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { listMessages, sendMessage, subscribeMessages, MAX_UPLOAD_BYTES } from "@/lib/portal/api";
+import { getOrderStaffNames, listMessages, sendMessage, subscribeMessages, MAX_UPLOAD_BYTES } from "@/lib/portal/api";
 import { dateTimeLabel } from "@/lib/portal/format";
-import type { Message } from "@/lib/portal/types";
+import type { Message, StaffName } from "@/lib/portal/types";
 import { Alert, SkeletonRows } from "./ui";
 
 const IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|heic)(\?.*)?$/i;
@@ -43,6 +43,7 @@ export function ChatPanel({ orderId, myUserId, viewer, canSend = true, disabledR
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [sending, setSending] = useState(false);
+  const [staffNames, setStaffNames] = useState<Record<string, StaffName>>({});
   const bottom = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -59,6 +60,16 @@ export function ChatPanel({ orderId, myUserId, viewer, canSend = true, disabledR
     const unsubscribe = subscribeMessages(orderId, add);
     return () => { active = false; unsubscribe(); };
   }, [orderId, add]);
+
+  // Look up who each staff message came from (first names only) whenever a
+  // sender we have not met yet appears.
+  const unknownStaff = [...new Set(messages.filter((m) => m.sender_role !== "customer" && !staffNames[m.sender_id]).map((m) => m.sender_id))].join(",");
+  useEffect(() => {
+    if (!unknownStaff) return;
+    let active = true;
+    getOrderStaffNames(orderId).then((rows) => { if (active) setStaffNames(Object.fromEntries(rows.map((r) => [r.user_id, r]))); });
+    return () => { active = false; };
+  }, [unknownStaff, orderId]);
 
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
 
@@ -84,7 +95,11 @@ export function ChatPanel({ orderId, myUserId, viewer, canSend = true, disabledR
   function roleLabel(m: Message) {
     if (m.sender_id === myUserId) return "You";
     if (m.sender_role === "customer") return customerName || "Customer";
-    return viewer === "customer" ? "Barny team" : m.sender_role === "super_admin" ? "Admin" : "Agent";
+    const who = staffNames[m.sender_id];
+    // Customers see just the team member's name; staff also see the role.
+    if (viewer === "customer") return who?.first_name || "Barny team";
+    const title = (who?.role ?? m.sender_role) === "super_admin" ? "Admin" : "Agent";
+    return who?.first_name ? `${title} ${who.first_name}` : title;
   }
 
   return (

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getMyOrder } from "@/lib/portal/api";
+import { editOrderItem, getMyOrder } from "@/lib/portal/api";
 import { dateLabel, dateTimeLabel, humanize, money } from "@/lib/portal/format";
 import type { Order } from "@/lib/portal/types";
 import { useAuth } from "@/components/portal/auth-provider";
@@ -13,6 +13,9 @@ export function OrderView({ orderId }: { orderId: string }) {
   const { userId } = useAuth();
   const [order, setOrder] = useState<Order | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -21,7 +24,23 @@ export function OrderView({ orderId }: { orderId: string }) {
     // Status and price updates from the team show up without a refresh.
     const timer = setInterval(load, 20000);
     return () => { active = false; clearInterval(timer); };
-  }, [orderId]);
+  }, [orderId, reload]);
+
+  async function change(item: Order["order_items"][number], quantity: number) {
+    if (quantity === item.quantity) return;
+    if (quantity === 0 && !confirm(`Remove ${item.product_name} from your order?`)) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await editOrderItem(item.id, quantity);
+      setNotice({ tone: "success", text: quantity === 0 ? "Item removed. Your total has been updated." : "Quantity updated. Your total has been updated." });
+      setReload((n) => n + 1);
+    } catch (e) {
+      setNotice({ tone: "error", text: (e as Error).message || "We couldn't change that. Please try again." });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   if (error) return <Alert>{error}</Alert>;
   if (order === undefined) return <SkeletonRows rows={3} height="h-28" />;
@@ -36,7 +55,10 @@ export function OrderView({ orderId }: { orderId: string }) {
 
   const history = [...(order.order_status_history ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const priced = order.order_items.some((i) => i.unit_price != null);
-  const charges = [...(order.order_charges ?? [])].sort((x, y) => (x.kind === y.kind ? x.sort_order - y.sort_order : x.kind === "delivery" ? -1 : 1));
+  const rank = { delivery: 0, other: 1, discount: 2 } as const;
+  const charges = [...(order.order_charges ?? [])].sort((x, y) => (x.kind === y.kind ? x.sort_order - y.sort_order : rank[x.kind] - rank[y.kind]));
+  const unpriced = order.order_items.filter((i) => i.unit_price == null).length;
+  const canEdit = ["quote_requested", "under_review", "negotiating", "quote_sent"].includes(order.order_status) && !["paid", "partially_paid"].includes(order.payment_status);
 
   return (
     <div>
@@ -65,7 +87,9 @@ export function OrderView({ orderId }: { orderId: string }) {
           </section>
 
           <section className="card overflow-hidden">
-            <h2 className="p-5 text-lg font-bold sm:px-6">Items and charges</h2>
+            <h2 className="p-5 pb-2 text-lg font-bold sm:px-6">Items and charges</h2>
+            {canEdit && <p className="px-5 pb-3 text-sm text-muted sm:px-6">Need less? Change a quantity or remove an item and the total updates straight away.</p>}
+            {notice && <div className="px-5 pb-3 sm:px-6"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-y border-line bg-page text-xs uppercase tracking-wide text-muted">
@@ -80,27 +104,53 @@ export function OrderView({ orderId }: { orderId: string }) {
                   {order.order_items.map((i) => (
                     <tr key={i.id}>
                       <td className="px-5 py-3 font-medium sm:px-6">{i.product_name}</td>
-                      <td className="px-3 py-3">{i.quantity.toLocaleString("en-NG")}</td>
+                      <td className="px-3 py-3">
+                        {canEdit ? (
+                          <span className="flex items-center gap-2">
+                            <input
+                              key={`${i.id}-${i.quantity}`}
+                              type="number"
+                              inputMode="numeric"
+                              min={1}
+                              defaultValue={i.quantity}
+                              disabled={busy}
+                              aria-label={`Quantity of ${i.product_name}`}
+                              onBlur={(e) => {
+                                const q = Math.floor(Number(e.target.value));
+                                if (!Number.isFinite(q) || q < 1) { e.target.value = String(i.quantity); return; }
+                                void change(i, q);
+                              }}
+                              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
+                              className="field w-20 px-2 py-1.5 text-sm"
+                            />
+                            {order.order_items.length > 1 && <button type="button" disabled={busy} onClick={() => void change(i, 0)} className="text-xs font-semibold text-danger hover:underline">Remove</button>}
+                          </span>
+                        ) : i.quantity.toLocaleString("en-NG")}
+                      </td>
                       <td className="px-3 py-3 text-right">{money(i.unit_price, "—")}</td>
                       <td className="px-5 py-3 text-right sm:px-6">{money(i.subtotal, "—")}</td>
                     </tr>
                   ))}
                   {charges.map((c) => (
                     <tr key={c.id} className="bg-page/60">
-                      <td className="px-5 py-3 text-muted sm:px-6" colSpan={3}>{c.label}</td>
-                      <td className="px-5 py-3 text-right sm:px-6">{money(c.amount)}</td>
+                      <td className="px-5 py-3 text-muted sm:px-6" colSpan={3}>{c.label}{c.kind === "discount" && c.discount_type === "percent" ? ` (${c.discount_value}% off)` : ""}</td>
+                      <td className={`px-5 py-3 text-right sm:px-6 ${c.kind === "discount" ? "font-semibold text-success" : ""}`}>{c.kind === "discount" ? `− ${money(c.amount)}` : money(c.amount)}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
                   <tr className="border-t border-line bg-page">
-                    <td colSpan={3} className="px-5 py-3 text-right font-semibold sm:px-6">Total</td>
+                    <td colSpan={3} className="px-5 py-3 text-right font-semibold sm:px-6">{unpriced > 0 ? "Total so far" : "Total"}</td>
                     <td className="px-5 py-3 text-right text-base font-bold text-plum sm:px-6">{money(order.total_amount)}</td>
                   </tr>
                 </tfoot>
               </table>
             </div>
-            {!priced && order.total_amount == null && <p className="px-5 pb-5 pt-3 text-sm text-muted sm:px-6">Prices appear here once our team has agreed them with you.</p>}
+            {!priced && order.total_amount == null ? (
+              <p className="px-5 pb-5 pt-3 text-sm text-muted sm:px-6">Prices appear here once our team has agreed them with you.</p>
+            ) : unpriced > 0 ? (
+              <p className="px-5 pb-5 pt-3 text-sm text-muted sm:px-6">{unpriced} item{unpriced === 1 ? " is" : "s are"} still being priced. The total will grow as our team adds prices.</p>
+            ) : null}
           </section>
 
           {order.notes && (
