@@ -23,7 +23,7 @@ function Copy({ value, label }: { value: string; label: string }) {
 // Customer-facing payment section for an order. Shows how to pay once the
 // price is final, lets the customer say "I've paid" (optionally with a
 // screenshot), and follows the team's confirmation.
-export function PaymentCard({ orderId, paymentStatus, onChanged }: { orderId: string; paymentStatus: string; onChanged: () => void }) {
+export function PaymentCard({ orderId, paymentStatus, refreshKey, onChanged }: { orderId: string; paymentStatus: string; refreshKey?: string; onChanged: () => void }) {
   const [details, setDetails] = useState<PaymentDetails | null | undefined>(undefined);
   const [payments, setPayments] = useState<OrderPayment[]>([]);
   const [proof, setProof] = useState<File | null>(null);
@@ -42,7 +42,7 @@ export function PaymentCard({ orderId, paymentStatus, onChanged }: { orderId: st
     }
   }, [orderId]);
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { void load(); }, [load, paymentStatus]);
+  useEffect(() => { void load(); }, [load, paymentStatus, refreshKey]);
 
   const pending = payments.find((p) => p.status === "submitted");
   const lastRejected = !pending ? payments.find((p) => p.status === "rejected") : undefined;
@@ -83,7 +83,7 @@ export function PaymentCard({ orderId, paymentStatus, onChanged }: { orderId: st
   if (!details && !pending) return null;
 
   return (
-    <section className="card p-5 sm:p-6">
+    <section id="payment" className="card p-5 sm:p-6">
       <h2 className="text-lg font-bold">Payment</h2>
 
       {details && (

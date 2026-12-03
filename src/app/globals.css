@@ -62,3 +62,9 @@ body {
 @utility eyebrow {
   @apply text-xs font-semibold uppercase tracking-[0.14em] text-plum;
 }
+
+/* Printing (e.g. a quote saved as PDF): hide the site chrome. */
+@media print {
+  header, footer, nav, .no-print { display: none !important; }
+  body { background: #fff; }
+}

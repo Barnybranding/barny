@@ -2,7 +2,7 @@
 import { getSupabase } from "@/lib/supabase-browser";
 import { SUPABASE_URL } from "@/lib/site";
 import type {
-  AdminCategory, AdminProduct, AppNotification, Customer, Message, Order, OrderCharge, OrderItem, OrderPayment, PaymentDetails, PaymentSettings, StaffMember, StaffName,
+  AdminCategory, AdminProduct, AppNotification, Customer, Message, Order, OrderCharge, OrderItem, OrderPayment, PaymentDetails, PaymentSettings, Quote, StaffMember, StaffName,
 } from "./types";
 
 const db = () => getSupabase();
@@ -280,7 +280,7 @@ export async function deleteCloudinaryAsset(publicId: string | null | undefined)
 export async function listMessages(orderId: string): Promise<Message[]> {
   const { data, error } = await db()
     .from("order_messages")
-    .select("id, sender_id, sender_role, body, attachment_url, attachment_name, created_at")
+    .select("id, sender_id, sender_role, body, attachment_url, attachment_name, created_at, kind, quote_id")
     .eq("order_id", orderId)
     .order("created_at", { ascending: true });
   if (error) throw error;
@@ -300,7 +300,7 @@ export async function sendMessage(orderId: string, body: string, file: File | nu
   const { data, error } = await db()
     .from("order_messages")
     .insert({ order_id: orderId, sender_id: uid, sender_role: "customer", body, attachment_url, attachment_name })
-    .select("id, sender_id, sender_role, body, attachment_url, attachment_name, created_at")
+    .select("id, sender_id, sender_role, body, attachment_url, attachment_name, created_at, kind, quote_id")
     .single();
   if (error) throw error;
   return data as Message;
@@ -440,5 +440,27 @@ export async function savePaymentSettings(s: PaymentSettings) {
     updated_at: new Date().toISOString(),
     updated_by: uid,
   });
+  if (error) throw error;
+}
+
+/* -------------------------------- quotes -------------------------------- */
+
+export async function listQuotes(orderId: string): Promise<Quote[]> {
+  const { data, error } = await db()
+    .from("order_quotes")
+    .select("id, order_id, version, status, total, snapshot, valid_until, note, created_at, accepted_at")
+    .eq("order_id", orderId)
+    .order("version", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((q) => ({ ...q, total: Number(q.total) })) as unknown as Quote[];
+}
+
+export async function sendQuote(orderId: string, validDays: number, note: string) {
+  const { error } = await db().rpc("send_quote", { target_order_id: orderId, valid_days: validDays, quote_note: note });
+  if (error) throw error;
+}
+
+export async function acceptQuote(quoteId: string) {
+  const { error } = await db().rpc("accept_quote", { target_quote_id: quoteId });
   if (error) throw error;
 }

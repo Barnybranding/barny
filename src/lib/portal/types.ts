@@ -74,6 +74,8 @@ export type Message = {
   attachment_url: string | null;
   attachment_name: string | null;
   created_at: string;
+  kind?: "text" | "quote" | "event";
+  quote_id?: string | null;
 };
 
 export type AppNotification = {
@@ -149,3 +151,24 @@ export type OrderPayment = {
 };
 
 export type PaymentSettings = { bank_name: string; account_name: string; account_number: string; instructions: string | null };
+
+export type QuoteSnapshot = {
+  order_number: string;
+  delivery_address: string | null;
+  items: { name: string; quantity: number; unit_price: number | null; subtotal: number | null }[];
+  charges: { kind: "delivery" | "other" | "discount"; label: string; amount: number; discount_type: "fixed" | "percent" | null; discount_value: number | null }[];
+  items_total: number;
+};
+
+export type Quote = {
+  id: string;
+  order_id: string;
+  version: number;
+  status: "sent" | "accepted" | "replaced" | "withdrawn";
+  total: number;
+  snapshot: QuoteSnapshot;
+  valid_until: string;
+  note: string | null;
+  created_at: string;
+  accepted_at: string | null;
+};

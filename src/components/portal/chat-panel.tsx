@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getOrderStaffNames, listMessages, sendMessage, subscribeMessages, MAX_UPLOAD_BYTES } from "@/lib/portal/api";
+import { acceptQuote, getOrderStaffNames, listMessages, listQuotes, sendMessage, subscribeMessages, MAX_UPLOAD_BYTES } from "@/lib/portal/api";
 import { dateTimeLabel } from "@/lib/portal/format";
-import type { Message, StaffName } from "@/lib/portal/types";
+import type { Message, Quote, StaffName } from "@/lib/portal/types";
+import { QuoteCard } from "./quote-card";
 import { Alert, SkeletonRows } from "./ui";
 
 const IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|heic)(\?.*)?$/i;
@@ -34,15 +35,19 @@ type Props = {
   canSend?: boolean;
   disabledReason?: string;
   customerName?: string;
+  onOrderChanged?: () => void;
 };
 
-export function ChatPanel({ orderId, myUserId, viewer, canSend = true, disabledReason, customerName }: Props) {
+export function ChatPanel({ orderId, myUserId, viewer, canSend = true, disabledReason, customerName, onOrderChanged }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [sending, setSending] = useState(false);
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [accepting, setAccepting] = useState(false);
+  const textarea = useRef<HTMLTextAreaElement>(null);
   const [staffNames, setStaffNames] = useState<Record<string, StaffName>>({});
   const bottom = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -60,6 +65,32 @@ export function ChatPanel({ orderId, myUserId, viewer, canSend = true, disabledR
     const unsubscribe = subscribeMessages(orderId, add);
     return () => { active = false; unsubscribe(); };
   }, [orderId, add]);
+
+  // Quotes shown in the chat: reload when a quote or acceptance message arrives, and every so often so withdrawn or expired states stay current.
+  const systemCount = messages.filter((m) => m.kind && m.kind !== "text").length;
+  useEffect(() => {
+    let active = true;
+    const load = () => listQuotes(orderId).then((q) => { if (active) setQuotes(q); }).catch(() => {});
+    load();
+    const timer = setInterval(load, 20000);
+    return () => { active = false; clearInterval(timer); };
+  }, [orderId, systemCount]);
+  const latestVersion = quotes.reduce((max, q) => Math.max(max, q.version), 0);
+
+  async function accept(q: Quote) {
+    setAccepting(true);
+    setError(null);
+    try {
+      await acceptQuote(q.id);
+      setQuotes(await listQuotes(orderId));
+      onOrderChanged?.();
+    } catch (e) {
+      setError((e as Error).message || "We couldn't accept that quote. Please try again.");
+      listQuotes(orderId).then(setQuotes).catch(() => {});
+    } finally {
+      setAccepting(false);
+    }
+  }
 
   // Look up who each staff message came from (first names only) whenever a
   // sender we have not met yet appears.
@@ -115,6 +146,22 @@ export function ChatPanel({ orderId, myUserId, viewer, canSend = true, disabledR
           <>
           <ul className="space-y-3">
             {messages.map((m) => {
+              if (m.kind === "quote") {
+                const q = quotes.find((x) => x.id === m.quote_id);
+                return (
+                  <li key={m.id} className="flex flex-col items-center gap-1">
+                    <p className="text-[11px] font-semibold text-muted">{dateTimeLabel(m.created_at)}</p>
+                    {q ? (
+                      <QuoteCard quote={q} isLatest={q.version === latestVersion} viewer={viewer} busy={accepting} onAccept={() => void accept(q)} onAskChanges={() => { setText((t) => t || "I'd like to change: "); textarea.current?.focus(); }} />
+                    ) : (
+                      <p className="rounded-xl bg-surface px-4 py-3 text-sm shadow-sm">{m.body}</p>
+                    )}
+                  </li>
+                );
+              }
+              if (m.kind === "event") {
+                return <li key={m.id} className="text-center text-xs font-semibold text-muted">{m.body} · {dateTimeLabel(m.created_at)}</li>;
+              }
               const mine = m.sender_id === myUserId;
               return (
                 <li key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
@@ -159,6 +206,7 @@ export function ChatPanel({ orderId, myUserId, viewer, canSend = true, disabledR
             <button type="button" onClick={() => fileInput.current?.click()} aria-label="Attach a file" className="btn-secondary px-4">📎</button>
             <label htmlFor={`chat-${orderId}`} className="sr-only">Message</label>
             <textarea
+              ref={textarea}
               id={`chat-${orderId}`}
               rows={1}
               value={text}

@@ -6,6 +6,7 @@ import { dateLabel, dateTimeLabel, humanize, money } from "@/lib/portal/format";
 import type { Order } from "@/lib/portal/types";
 import { useAuth } from "@/components/portal/auth-provider";
 import { ChatPanel } from "@/components/portal/chat-panel";
+import { NextStep } from "@/components/portal/next-step";
 import { PaymentCard } from "@/components/portal/payment-card";
 import { StageTracker } from "@/components/portal/stage-tracker";
 import { Alert, EmptyState, SkeletonRows, StatusBadge } from "@/components/portal/ui";
@@ -75,16 +76,18 @@ export function OrderView({ orderId }: { orderId: string }) {
         </div>
       </div>
 
+      <NextStep order={order} reloadKey={reload} />
+
       <section className="card mt-6 p-5 sm:p-6" aria-label="Progress">
         <StageTracker orderStatus={order.order_status} deliveryStatus={order.delivery_status} />
       </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
-          <section className="card p-5 sm:p-6">
+          <section id="chat" className="card p-5 sm:p-6">
             <h2 className="text-lg font-bold">Chat with our team</h2>
             <p className="mb-4 mt-1 text-sm text-muted">Agree specifications and price here. You can attach photos, logos or PDFs.</p>
-            {userId && <ChatPanel orderId={order.id} myUserId={userId} viewer="customer" />}
+            {userId && <ChatPanel orderId={order.id} myUserId={userId} viewer="customer" onOrderChanged={() => setReload((n) => n + 1)} />}
           </section>
 
           <section className="card overflow-hidden">
@@ -163,7 +166,7 @@ export function OrderView({ orderId }: { orderId: string }) {
         </div>
 
         <aside className="space-y-6">
-          <PaymentCard orderId={order.id} paymentStatus={order.payment_status} onChanged={() => setReload((n) => n + 1)} />
+          <PaymentCard orderId={order.id} paymentStatus={order.payment_status} refreshKey={`${order.order_status}|${order.total_amount}|${reload}`} onChanged={() => setReload((n) => n + 1)} />
 
           <section className="card p-5 sm:p-6">
             <h2 className="text-lg font-bold">Delivery</h2>

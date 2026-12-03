@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { claimQuote, editOrderItem, getStaffOrder, releaseQuote, saveCharges, takeOverQuote, updateItemPrices, updateOrder } from "@/lib/portal/api";
-import { DELIVERY_STATUSES, humanize, money, ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/portal/format";
-import type { Order } from "@/lib/portal/types";
+import { claimQuote, editOrderItem, getStaffOrder, listQuotes, releaseQuote, saveCharges, sendQuote, takeOverQuote, updateItemPrices, updateOrder } from "@/lib/portal/api";
+import { DELIVERY_STATUSES, dateLabel, humanize, money, ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/portal/format";
+import type { Order, Quote } from "@/lib/portal/types";
+import { quoteExpired, quoteNumber, quoteState } from "@/components/portal/quote-card";
 import { useAuth } from "@/components/portal/auth-provider";
 import { ChatPanel } from "@/components/portal/chat-panel";
 import { StaffPayments } from "@/components/portal/staff-payments";
@@ -55,6 +56,11 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
     return () => { active = false; };
   }, [orderId, reload, hydrate]);
 
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [validDays, setValidDays] = useState("7");
+  const [quoteNote, setQuoteNote] = useState("");
+  useEffect(() => { listQuotes(orderId).then(setQuotes).catch(() => {}); }, [orderId, reload]);
+
   if (order === undefined) return <SkeletonRows rows={3} height="h-28" />;
   if (order === null) {
     return (
@@ -95,6 +101,30 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
   const unpricedCount = priceNumbers.filter((p) => p == null).length;
   const editable = canManage && !["completed", "cancelled"].includes(order.order_status);
 
+  const chargeShape = (list: { kind: string; label: string; amount?: number; discount_type?: string | null; discount_value?: number | null }[]) =>
+    JSON.stringify(list.map((c) => (c.kind === "discount" ? [c.kind, c.label, c.discount_type, Number(c.discount_value)] : [c.kind, c.label, Number(c.amount)])));
+  const draftCharges = [
+    ...(deliveryNumber > 0 ? [{ kind: "delivery" as const, label: "Delivery fee", amount: deliveryNumber }] : []),
+    ...otherFees.filter((f) => f.label.trim() && f.amount.trim() !== "").map((f) => ({ kind: "other" as const, label: f.label.trim(), amount: Number(f.amount) })),
+    ...discounts.filter((d) => d.value.trim() !== "" && Number(d.value) > 0).map((d) => ({
+      kind: "discount" as const, label: d.label.trim() || "Discount", amount: 0, discount_type: d.type, discount_value: Number(d.value),
+    })),
+  ];
+  const storedCharges = [...(order.order_charges ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+  const chargesChanged = chargeShape(draftCharges) !== chargeShape(storedCharges);
+  const pricesChanged = order.order_items.some((i, idx) => (priceNumbers[idx] ?? null) !== i.unit_price);
+  const unsaved = chargesChanged || pricesChanged;
+  const latestQuote = quotes[0];
+  const canQuote = canManage && !unsaved && unpricedCount === 0 && (order.total_amount ?? 0) > 0 && order.payment_status !== "paid" && !["completed", "cancelled"].includes(order.order_status);
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    const days = Math.floor(Number(validDays));
+    if (!Number.isFinite(days) || days < 1 || days > 60) return setNotice({ tone: "error", text: "Choose a validity of 1 to 60 days." });
+    if (latestQuote?.status === "sent" && !confirm("This replaces the quote the customer is currently looking at. Send the new one?")) return;
+    await run(async () => { await sendQuote(order!.id, days, quoteNote.trim()); setQuoteNote(""); }, "Quote sent. The customer sees it in the chat with an Accept button.");
+  }
+
   async function changeQuantity(item: Order["order_items"][number], quantity: number) {
     if (!order || quantity === item.quantity) return;
     if (quantity === 0 && !confirm(`Remove ${item.product_name} from this order?`)) return;
@@ -129,14 +159,8 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
       const unit: Record<string, number | null> = {};
       order.order_items.forEach((i, idx) => { unit[i.id] = priceNumbers[idx]; });
       await updateItemPrices(order.order_items, unit);
-      const charges = [
-        ...(deliveryNumber > 0 ? [{ kind: "delivery" as const, label: "Delivery fee", amount: deliveryNumber }] : []),
-        ...otherFees.filter((f) => f.label.trim() && f.amount.trim() !== "").map((f) => ({ kind: "other" as const, label: f.label.trim(), amount: Number(f.amount) })),
-        ...discounts.filter((d) => d.value.trim() !== "" && Number(d.value) > 0).map((d) => ({
-          kind: "discount" as const, label: d.label.trim() || "Discount", amount: 0, discount_type: d.type, discount_value: Number(d.value),
-        })),
-      ];
-      await saveCharges(order.id, charges);
+      // Only touch charges when they changed, so a pending quote is not withdrawn by a plain save.
+      if (chargesChanged) await saveCharges(order.id, draftCharges);
       await updateOrder(order.id, {
         order_status: status.order,
         payment_status: status.payment,
@@ -213,6 +237,39 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
           </section>
 
           <StaffPayments orderId={order.id} canManage={canManage} paymentStatus={order.payment_status} onChanged={() => void load()} />
+
+          <section className="card p-5 sm:p-6" aria-label="Quote">
+            <h2 className="text-lg font-bold">Quote</h2>
+            {latestQuote ? (
+              <p className="mt-2 text-sm">
+                <span className="font-semibold">{quoteNumber(latestQuote)}</span> · {money(latestQuote.total)} ·{" "}
+                <span className="font-semibold">{quoteState(latestQuote, true).label.replace("Waiting for your answer", "Waiting for the customer")}</span>
+                {latestQuote.status === "sent" && !quoteExpired(latestQuote) ? ` · valid until ${dateLabel(latestQuote.valid_until)}` : ""}
+              </p>
+            ) : (
+              <p className="mt-2 text-sm text-muted">No quote sent yet. Price every item, save, then send the quote. The customer accepts it in the chat, and only then sees how to pay.</p>
+            )}
+            {canManage && (
+              <form onSubmit={send} className="mt-4 space-y-3">
+                <div className="flex flex-wrap items-end gap-3">
+                  <div>
+                    <label htmlFor="q-days" className="label">Valid for (days)</label>
+                    <input id="q-days" type="number" min={1} max={60} value={validDays} onChange={(e) => setValidDays(e.target.value)} className="field w-24 py-2" />
+                  </div>
+                  <div className="min-w-48 flex-1">
+                    <label htmlFor="q-note" className="label">Note on the quote <span className="font-normal text-muted">(optional)</span></label>
+                    <input id="q-note" value={quoteNote} maxLength={500} onChange={(e) => setQuoteNote(e.target.value)} placeholder="e.g. includes one design revision" className="field py-2" />
+                  </div>
+                </div>
+                <button type="submit" disabled={!canQuote || busy} className="btn-primary">{latestQuote ? "Send a new quote" : "Send quote to customer"}</button>
+                {!canQuote && (
+                  <p className="text-xs text-muted">
+                    {unsaved ? "Save your changes first; the quote uses the saved prices." : unpricedCount > 0 ? "Price every item to send a quote." : "Not available for this order right now."}
+                  </p>
+                )}
+              </form>
+            )}
+          </section>
 
           <form onSubmit={save} className="card space-y-5 p-5 sm:p-6">
             <h2 className="text-lg font-bold">Pricing and status</h2>
