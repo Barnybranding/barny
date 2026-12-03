@@ -37,8 +37,8 @@ export function LoginForm() {
     setError(null);
     try {
       await signIn(email.trim(), password);
-      const { data: isStaff } = await getSupabase().rpc("is_admin");
-      router.replace(isStaff === true ? "/admin" : safeReturn(returnTo, "/account"));
+      const { data: staffRole } = await getSupabase().rpc("staff_role");
+      router.replace(staffRole ? "/admin" : safeReturn(returnTo, "/account"));
     } catch (err) {
       setError(friendlyAuthError(err));
       setBusy(false);

@@ -5,12 +5,17 @@ import type { Session } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase-browser";
 import type { Role } from "@/lib/portal/types";
 
-type AuthState = { loading: boolean; session: Session | null; userId: string | null; email: string | null; role: Role | null };
+// mfa: for staff, whether this sign-in has passed the authenticator-app check.
+//   ok = verified, verify = has an authenticator and must enter a code,
+//   enroll = must set one up first, na = not staff.
+export type MfaState = "ok" | "verify" | "enroll" | "na";
+type AuthState = { loading: boolean; session: Session | null; userId: string | null; email: string | null; role: Role | null; mfa: MfaState };
+const EMPTY: AuthState = { loading: false, session: null, userId: null, email: null, role: null, mfa: "na" };
 
-const Ctx = createContext<AuthState>({ loading: true, session: null, userId: null, email: null, role: null });
+const Ctx = createContext<AuthState>({ ...EMPTY, loading: true });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<AuthState>({ loading: true, session: null, userId: null, email: null, role: null });
+  const [state, setState] = useState<AuthState>({ ...EMPTY, loading: true });
 
   useEffect(() => {
     const supabase = getSupabase();
@@ -18,12 +23,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     async function resolve(session: Session | null) {
       if (!session) {
-        if (!cancelled) setState({ loading: false, session: null, userId: null, email: null, role: null });
+        if (!cancelled) setState(EMPTY);
         return;
       }
-      const [{ data: isSuper }, { data: isStaff }] = await Promise.all([supabase.rpc("is_super_admin"), supabase.rpc("is_admin")]);
-      const role: Role = isSuper === true ? "super_admin" : isStaff === true ? "agent" : "customer";
-      if (!cancelled) setState({ loading: false, session, userId: session.user.id, email: session.user.email ?? null, role });
+      const { data: staffRole } = await supabase.rpc("staff_role");
+      const role: Role = staffRole === "super_admin" ? "super_admin" : staffRole === "agent" ? "agent" : "customer";
+      let mfa: MfaState = "na";
+      if (role !== "customer") {
+        const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        mfa = aal?.currentLevel === "aal2" ? "ok" : aal?.nextLevel === "aal2" ? "verify" : "enroll";
+      }
+      if (!cancelled) setState({ loading: false, session, userId: session.user.id, email: session.user.email ?? null, role, mfa });
     }
 
     supabase.auth.getSession().then(({ data }) => resolve(data.session));
@@ -44,7 +54,7 @@ type Allow = "customer" | "staff" | "super_admin";
 
 // Renders children only for an allowed, signed-in user; otherwise redirects.
 export function RequireAuth({ allow, loginPath, children, fallback }: { allow: Allow; loginPath: string; children: React.ReactNode; fallback: React.ReactNode }) {
-  const { loading, session, role } = useAuth();
+  const { loading, session, role, mfa } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -57,9 +67,11 @@ export function RequireAuth({ allow, loginPath, children, fallback }: { allow: A
       router.replace(`${loginPath}?returnTo=${encodeURIComponent(pathname)}`);
     } else if (!permitted) {
       router.replace(role === "customer" ? "/account" : "/admin");
+    } else if (allow !== "customer" && mfa !== "ok") {
+      router.replace(`/admin/verify?returnTo=${encodeURIComponent(pathname)}`);
     }
-  }, [loading, session, permitted, role, allow, loginPath, pathname, router]);
+  }, [loading, session, permitted, role, mfa, allow, loginPath, pathname, router]);
 
-  if (loading || !session || !permitted) return <>{fallback}</>;
+  if (loading || !session || !permitted || (allow !== "customer" && mfa !== "ok")) return <>{fallback}</>;
   return <>{children}</>;
 }

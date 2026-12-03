@@ -12,15 +12,17 @@ import { Alert } from "@/components/portal/ui";
 function StaffLoginForm() {
   const router = useRouter();
   const returnTo = useSearchParams().get("returnTo");
-  const { loading, session, role } = useAuth();
+  const { loading, session, role, mfa } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!loading && session && (role === "agent" || role === "super_admin")) router.replace(safeReturn(returnTo, "/admin"));
-  }, [loading, session, role, returnTo, router]);
+    if (!loading && session && (role === "agent" || role === "super_admin")) {
+      router.replace(mfa === "ok" ? safeReturn(returnTo, "/admin") : `/admin/verify?returnTo=${encodeURIComponent(safeReturn(returnTo, "/admin"))}`);
+    }
+  }, [loading, session, role, mfa, returnTo, router]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -29,14 +31,14 @@ function StaffLoginForm() {
     setError(null);
     try {
       await signIn(email.trim(), password);
-      const { data: isStaff } = await getSupabase().rpc("is_admin");
-      if (isStaff !== true) {
+      const { data: staffRole } = await getSupabase().rpc("staff_role");
+      if (!staffRole) {
         await signOut();
         setError("This sign-in is for Barny staff. Customers can sign in from the account page.");
         setBusy(false);
         return;
       }
-      router.replace(safeReturn(returnTo, "/admin"));
+      // The page effect above sends them on to verification (or straight in).
     } catch (err) {
       setError(friendlyAuthError(err));
       setBusy(false);

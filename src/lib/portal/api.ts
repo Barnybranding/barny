@@ -206,7 +206,7 @@ export async function setStaffDisplayName(userId: string, name: string) {
 }
 
 export const inviteAgent = (email: string, full_name: string) => callEdgeFunction("create-agent", { email, full_name });
-export const manageAgent = (action: "promote" | "demote" | "deactivate", user_id: string) =>
+export const manageAgent = (action: "promote" | "demote" | "deactivate" | "reset_mfa", user_id: string) =>
   callEdgeFunction("manage-agent", { action, user_id });
 
 /* ---------------------------- notifications --------------------------- */

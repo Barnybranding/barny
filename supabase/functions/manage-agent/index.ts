@@ -8,7 +8,7 @@ const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
 
-const ACTIONS = new Set(['promote', 'demote', 'deactivate']);
+const ACTIONS = new Set(['promote', 'demote', 'deactivate', 'reset_mfa']);
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -28,9 +28,10 @@ Deno.serve(async (req) => {
 
     const { action, user_id } = await req.json();
     if (!ACTIONS.has(action) || !user_id) {
-      return json({ error: 'action must be promote, demote or deactivate, and user_id is required' }, 400);
+      return json({ error: 'action must be promote, demote, deactivate or reset_mfa, and user_id is required' }, 400);
     }
     if (user_id === user.id && action !== 'promote') {
+      if (action === 'reset_mfa') return json({ error: 'Ask another super admin to reset your two-step verification' }, 400);
       return json({ error: 'You cannot demote or deactivate your own account' }, 400);
     }
 
@@ -39,7 +40,7 @@ Deno.serve(async (req) => {
     const { data: target } = await admin.from('admin_users').select('role').eq('user_id', user_id).maybeSingle();
     if (!target) return json({ error: 'That user is not a staff member' }, 404);
 
-    if (target.role === 'super_admin' && action !== 'promote') {
+    if (target.role === 'super_admin' && (action === 'demote' || action === 'deactivate')) {
       const { count } = await admin.from('admin_users').select('user_id', { count: 'exact', head: true }).eq('role', 'super_admin');
       if ((count ?? 0) <= 1) return json({ error: 'At least one super admin must remain' }, 400);
     }
@@ -50,6 +51,14 @@ Deno.serve(async (req) => {
     } else if (action === 'demote') {
       const { error } = await admin.from('admin_users').update({ role: 'agent' }).eq('user_id', user_id);
       if (error) return json({ error: error.message }, 400);
+    } else if (action === 'reset_mfa') {
+      // Removes their authenticator so they set up a new one at next sign-in.
+      const { data: factors, error: listErr } = await admin.auth.admin.mfa.listFactors({ userId: user_id });
+      if (listErr) return json({ error: listErr.message }, 400);
+      for (const f of factors?.factors ?? []) {
+        const { error: delErr } = await admin.auth.admin.mfa.deleteFactor({ userId: user_id, id: f.id });
+        if (delErr) return json({ error: delErr.message }, 400);
+      }
     } else if (action === 'deactivate') {
       const { error: delErr } = await admin.from('admin_users').delete().eq('user_id', user_id);
       if (delErr) return json({ error: delErr.message }, 400);

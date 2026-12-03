@@ -37,13 +37,13 @@ function StaffManager() {
     }
   }
 
-  async function act(action: "promote" | "demote" | "deactivate", member: StaffMember, confirmText: string) {
+  async function act(action: "promote" | "demote" | "deactivate" | "reset_mfa", member: StaffMember, confirmText: string) {
     if (!confirm(confirmText)) return;
     setBusy(member.user_id);
     setNotice(null);
     try {
       await manageAgent(action, member.user_id);
-      setNotice({ tone: "success", text: action === "promote" ? "Promoted to super admin." : action === "demote" ? "Changed to agent." : "Account deactivated." });
+      setNotice({ tone: "success", text: action === "promote" ? "Promoted to super admin." : action === "demote" ? "Changed to agent." : action === "reset_mfa" ? "Two-step verification reset. They will set it up again at their next sign-in." : "Account deactivated." });
       load();
     } catch (err) {
       setNotice({ tone: "error", text: (err as Error).message });
@@ -110,6 +110,7 @@ function StaffManager() {
                       ) : (
                         <button type="button" disabled={busy === m.user_id} onClick={() => act("demote", m, `Change ${m.email} back to an agent?`)} className="btn-secondary px-4 py-2">Make agent</button>
                       )}
+                      <button type="button" disabled={busy === m.user_id} onClick={() => act("reset_mfa", m, `Reset two-step verification for ${m.email}? Use this if they lost their phone. They will set it up again when they next sign in.`)} className="btn-secondary px-4 py-2">Reset 2-step</button>
                       <button type="button" disabled={busy === m.user_id} onClick={() => act("deactivate", m, `Deactivate ${m.email}? They will lose access immediately.`)} className="btn-secondary px-4 py-2 text-danger">Deactivate</button>
                     </div>
                   )}
