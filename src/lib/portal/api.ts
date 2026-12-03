@@ -2,7 +2,7 @@
 import { getSupabase } from "@/lib/supabase-browser";
 import { SUPABASE_URL } from "@/lib/site";
 import type {
-  AdminCategory, AdminProduct, AppNotification, Customer, Message, Order, OrderCharge, OrderItem, StaffMember, StaffName,
+  AdminCategory, AdminProduct, AppNotification, Customer, Message, Order, OrderCharge, OrderItem, OrderPayment, PaymentDetails, PaymentSettings, StaffMember, StaffName,
 } from "./types";
 
 const db = () => getSupabase();
@@ -377,4 +377,61 @@ export async function deleteProduct(id: string) {
   const { error } = await db().from("products").delete().eq("id", id);
   if (error) throw error;
   await revalidateCatalogue();
+}
+
+/* ------------------------------- payments ------------------------------- */
+
+// The account details are only returned when the order's price is final and unpaid.
+export async function getPaymentDetails(orderId: string): Promise<PaymentDetails | null> {
+  const { data, error } = await db().rpc("get_payment_details", { target_order_id: orderId });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  return row ? ({ ...row, amount: Number(row.amount) } as PaymentDetails) : null;
+}
+
+export async function listOrderPayments(orderId: string): Promise<OrderPayment[]> {
+  const { data, error } = await db()
+    .from("order_payments")
+    .select("id, order_id, amount, proof_url, proof_name, note, status, submitted_at, reviewed_at, review_note")
+    .eq("order_id", orderId)
+    .order("submitted_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((p) => ({ ...p, amount: Number(p.amount) })) as OrderPayment[];
+}
+
+export async function submitPayment(orderId: string, proof: File | null, note: string) {
+  let proofUrl: string | null = null;
+  let proofName: string | null = null;
+  if (proof) {
+    const up = await uploadToCloudinary(proof, `barny/payments/${orderId}`);
+    proofUrl = up.url;
+    proofName = proof.name.slice(0, 200);
+  }
+  const { error } = await db().rpc("submit_payment", { target_order_id: orderId, proof_url: proofUrl, proof_name: proofName, payer_note: note });
+  if (error) throw error;
+}
+
+export async function reviewPayment(paymentId: string, approve: boolean, reason: string) {
+  const { error } = await db().rpc("review_payment", { target_payment_id: paymentId, approve, reason });
+  if (error) throw error;
+}
+
+export async function getPaymentSettings(): Promise<PaymentSettings | null> {
+  const { data, error } = await db().from("payment_settings").select("bank_name, account_name, account_number, instructions").maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function savePaymentSettings(s: PaymentSettings) {
+  const uid = await userId();
+  const { error } = await db().from("payment_settings").upsert({
+    id: true,
+    bank_name: s.bank_name.trim(),
+    account_name: s.account_name.trim(),
+    account_number: s.account_number.replace(/\s/g, ""),
+    instructions: s.instructions?.trim() || null,
+    updated_at: new Date().toISOString(),
+    updated_by: uid,
+  });
+  if (error) throw error;
 }

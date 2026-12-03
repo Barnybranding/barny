@@ -125,3 +125,27 @@ export type AdminProduct = {
 };
 
 export type Role = "customer" | "agent" | "super_admin";
+
+export type PaymentDetails = {
+  bank_name: string;
+  account_name: string;
+  account_number: string;
+  instructions: string | null;
+  amount: number;
+  reference: string;
+};
+
+export type OrderPayment = {
+  id: string;
+  order_id: string;
+  amount: number;
+  proof_url: string | null;
+  proof_name: string | null;
+  note: string | null;
+  status: "submitted" | "confirmed" | "rejected";
+  submitted_at: string;
+  reviewed_at: string | null;
+  review_note: string | null;
+};
+
+export type PaymentSettings = { bank_name: string; account_name: string; account_number: string; instructions: string | null };

@@ -6,6 +6,7 @@ import { DELIVERY_STATUSES, humanize, money, ORDER_STATUSES, PAYMENT_STATUSES } 
 import type { Order } from "@/lib/portal/types";
 import { useAuth } from "@/components/portal/auth-provider";
 import { ChatPanel } from "@/components/portal/chat-panel";
+import { StaffPayments } from "@/components/portal/staff-payments";
 import { Alert, EmptyState, SkeletonRows, StatusBadge } from "@/components/portal/ui";
 
 type Notice = { tone: "error" | "success"; text: string } | null;
@@ -210,6 +211,8 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
               <div className="flex justify-between gap-4"><dt className="text-muted">Phone</dt><dd className="font-semibold">{customer?.phone || "—"}</dd></div>
             </dl>
           </section>
+
+          <StaffPayments orderId={order.id} canManage={canManage} paymentStatus={order.payment_status} onChanged={() => void load()} />
 
           <form onSubmit={save} className="card space-y-5 p-5 sm:p-6">
             <h2 className="text-lg font-bold">Pricing and status</h2>

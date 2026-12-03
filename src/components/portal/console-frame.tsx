@@ -19,6 +19,7 @@ function Nav() {
     { href: "/admin?view=all", label: "All orders", active: (pathname === "/admin" && view === "all") || pathname.startsWith("/admin/orders"), superOnly: true },
     { href: "/admin/agents", label: "Staff", active: pathname.startsWith("/admin/agents"), superOnly: true },
     { href: "/admin/catalogue", label: "Catalogue", active: pathname.startsWith("/admin/catalogue"), superOnly: true },
+    { href: "/admin/settings", label: "Payments", active: pathname.startsWith("/admin/settings"), superOnly: true },
   ];
   return (
     <>

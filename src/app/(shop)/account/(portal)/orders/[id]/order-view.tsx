@@ -6,6 +6,7 @@ import { dateLabel, dateTimeLabel, humanize, money } from "@/lib/portal/format";
 import type { Order } from "@/lib/portal/types";
 import { useAuth } from "@/components/portal/auth-provider";
 import { ChatPanel } from "@/components/portal/chat-panel";
+import { PaymentCard } from "@/components/portal/payment-card";
 import { StageTracker } from "@/components/portal/stage-tracker";
 import { Alert, EmptyState, SkeletonRows, StatusBadge } from "@/components/portal/ui";
 
@@ -162,6 +163,8 @@ export function OrderView({ orderId }: { orderId: string }) {
         </div>
 
         <aside className="space-y-6">
+          <PaymentCard orderId={order.id} paymentStatus={order.payment_status} onChanged={() => setReload((n) => n + 1)} />
+
           <section className="card p-5 sm:p-6">
             <h2 className="text-lg font-bold">Delivery</h2>
             <dl className="mt-3 space-y-3 text-sm">
