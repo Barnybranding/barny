@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { addToCart, clampQuantity } from "@/lib/cart";
-import { CheckIcon } from "./icons";
+import { CartIcon, CheckIcon } from "./icons";
 
 type Props = {
   product: { id: string; slug: string; name: string; image: string | null; categoryName: string; minQuantity: number | null };
@@ -88,7 +88,7 @@ export function AddToQuote({ product }: Props) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" className="btn-primary px-8">Add to quote cart</button>
+        <button type="submit" className="btn-primary gap-2 px-8"><CartIcon className="size-5" /> Add to quote cart</button>
         {added && (
           <p role="status" className="flex items-center gap-2 text-sm font-semibold text-success">
             <CheckIcon className="size-4" /> Added.{" "}

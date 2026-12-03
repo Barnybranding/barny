@@ -2,19 +2,29 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams, usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { countWaitingQuotes, subscribeNotifications } from "@/lib/portal/api";
 import { leaveAfterSignOut, signOut } from "@/lib/portal/auth";
 import { useAuth } from "./auth-provider";
 import { NotificationBell } from "./notification-bell";
 
-type NavItem = { href: string; label: string; active: boolean; superOnly?: boolean };
+type NavItem = { href: string; label: string; active: boolean; superOnly?: boolean; alert?: number };
 
 function Nav() {
   const pathname = usePathname();
   const view = useSearchParams().get("view") ?? "waiting";
-  const { role } = useAuth();
+  const { role, userId } = useAuth();
+  const [waiting, setWaiting] = useState(0);
+  const refresh = useCallback(() => { countWaitingQuotes().then(setWaiting).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!userId) return;
+    refresh();
+    const timer = setInterval(refresh, 30000);
+    const stop = subscribeNotifications(userId, refresh);
+    return () => { clearInterval(timer); stop(); };
+  }, [userId, refresh, pathname, view]);
   const items: NavItem[] = [
-    { href: "/admin?view=waiting", label: "Waiting list", active: pathname === "/admin" && view === "waiting" },
+    { href: "/admin?view=waiting", label: "Waiting list", active: pathname === "/admin" && view === "waiting", alert: waiting },
     { href: "/admin?view=mine", label: "My chats", active: pathname === "/admin" && view === "mine" },
     { href: "/admin?view=all", label: "All orders", active: (pathname === "/admin" && view === "all") || pathname.startsWith("/admin/orders"), superOnly: true },
     { href: "/admin/agents", label: "Staff", active: pathname.startsWith("/admin/agents"), superOnly: true },
@@ -31,6 +41,9 @@ function Nav() {
           className={`whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold ${i.active ? "bg-plum text-white" : "text-muted hover:bg-page hover:text-ink"}`}
         >
           {i.label}
+          {i.alert ? (
+            <span aria-label={`${i.alert} waiting`} className="ml-2 inline-grid min-w-5 place-items-center rounded-full bg-danger px-1.5 text-[11px] font-bold leading-5 text-white">{i.alert}</span>
+          ) : null}
         </Link>
       ))}
       <a href="https://www.barny.online" target="_blank" rel="noopener noreferrer" className="whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold text-muted hover:bg-page hover:text-ink">

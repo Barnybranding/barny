@@ -97,6 +97,13 @@ export async function listWaitingQuotes(): Promise<Order[]> {
   return (data ?? []) as Order[];
 }
 
+// How many quote requests nobody has picked up yet.
+export async function countWaitingQuotes(): Promise<number> {
+  const { count, error } = await db().from("orders").select("id", { count: "exact", head: true }).is("claimed_by", null);
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export async function listMyClaimedOrders(): Promise<Order[]> {
   const id = await userId();
   const { data, error } = await db().from("orders").select(STAFF_ORDER).eq("claimed_by", id).order("order_date", { ascending: false });

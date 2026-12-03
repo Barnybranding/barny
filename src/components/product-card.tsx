@@ -1,13 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { priceLabel, type Product } from "@/lib/catalogue";
+import { QuickAdd } from "./quick-add";
 
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   return (
-    <Link
-      href={`/products/${product.slug}`}
-      className="group card flex flex-col overflow-hidden transition-shadow hover:shadow-[0_8px_28px_rgb(29_27_34/0.12)]"
-    >
+    <div className="card relative flex flex-col overflow-hidden transition-shadow hover:shadow-[0_8px_28px_rgb(29_27_34/0.12)]">
+    <Link href={`/products/${product.slug}`} className="group flex flex-1 flex-col">
       <div className="relative aspect-square bg-page">
         {product.image ? (
           <Image
@@ -28,6 +27,8 @@ export function ProductCard({ product, priority = false }: { product: Product; p
         <p className="mt-auto pt-2 text-sm font-semibold text-plum">{priceLabel(product)}</p>
       </div>
     </Link>
+    <QuickAdd product={product} />
+    </div>
   );
 }
 

@@ -98,6 +98,7 @@ export function QueueView() {
                   <div className="flex flex-wrap items-center gap-2">
                     <Link href={`/admin/orders/${o.id}`} className="font-bold hover:text-plum">{o.order_number}</Link>
                     <StatusBadge status={o.order_status} />
+                    {!o.claimed_by && <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-bold text-danger ring-1 ring-inset ring-red-200">● Pending quote</span>}
                     {view !== "waiting" && (
                       <span className="rounded-full bg-page px-2.5 py-1 text-xs font-semibold text-muted ring-1 ring-inset ring-line">
                         {o.claimed_by ? (mine ? "Yours" : "Another agent") : "Unclaimed"}
