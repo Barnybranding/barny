@@ -67,7 +67,7 @@ function StaffLoginForm() {
         </form>
         <div className="mt-6 flex justify-between border-t border-line pt-4 text-sm">
           <Link href="/account/reset-password" className="text-muted hover:underline">Forgot password?</Link>
-          <Link href="/" className="font-semibold text-plum hover:underline">Back to the store</Link>
+          <a href="https://www.barny.online" className="font-semibold text-plum hover:underline">Back to the store</a>
         </div>
       </section>
     </main>

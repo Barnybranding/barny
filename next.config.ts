@@ -23,17 +23,20 @@ const nextConfig: NextConfig = {
     loaderFile: "./src/lib/cloudinary-loader.ts",
   },
   // The staff area lives on its own address. admin.barny.online/ opens the
-  // console, and the public site sends any /admin address there.
+  // console. On the public site /admin does not exist at all (a plain 404),
+  // so the old address gives nothing away.
   async rewrites() {
     return {
-      beforeFiles: [{ source: "/", has: [{ type: "host", value: "admin.barny.online" }], destination: "/admin" }],
+      beforeFiles: [
+        { source: "/", has: [{ type: "host", value: "admin.barny.online" }], destination: "/admin" },
+        { source: "/admin/:path*", has: [{ type: "host", value: "(www\\.)?barny\\.online|barny\\.vercel\\.app" }], destination: "/page-that-does-not-exist" },
+      ],
       afterFiles: [],
       fallback: [],
     };
   },
   async redirects() {
     return [
-      { source: "/admin/:path*", has: [{ type: "host", value: "www.barny.online" }], destination: "https://admin.barny.online/admin/:path*", permanent: false },
       { source: "/barny-ordering-site.html", destination: "/", permanent: true },
       { source: "/index.html", destination: "/", permanent: true },
       // Old portal addresses (still linked from emails and bookmarks).
@@ -43,10 +46,6 @@ const nextConfig: NextConfig = {
       { source: "/account/dashboard.html", destination: "/account", permanent: true },
       { source: "/account/order.html", has: [{ type: "query", key: "id", value: "(?<id>.+)" }], destination: "/account/orders/:id", permanent: true },
       { source: "/account/order.html", destination: "/account", permanent: true },
-      { source: "/admin/login.html", destination: "/admin/login", permanent: true },
-      { source: "/admin/index.html", destination: "/admin", permanent: true },
-      { source: "/admin/agents.html", destination: "/admin/agents", permanent: true },
-      { source: "/admin/catalogue.html", destination: "/admin/catalogue", permanent: true },
     ];
   },
   async headers() {

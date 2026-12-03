@@ -32,7 +32,7 @@ function Nav() {
           {i.label}
         </Link>
       ))}
-      <a href="/" target="_blank" rel="noopener noreferrer" className="whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold text-muted hover:bg-page hover:text-ink">
+      <a href="https://www.barny.online" target="_blank" rel="noopener noreferrer" className="whitespace-nowrap rounded-lg px-4 py-2.5 text-sm font-semibold text-muted hover:bg-page hover:text-ink">
         Storefront ↗
       </a>
     </>
