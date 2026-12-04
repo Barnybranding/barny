@@ -3,7 +3,6 @@ import Link from "next/link";
 import { getCategories, getCategoryRails, getFeaturedProducts } from "@/lib/catalogue";
 import { ProductCard } from "@/components/product-card";
 import { ProductRail } from "@/components/product-rail";
-import { NewToBarny } from "@/components/new-to-barny";
 import { ArrowRightIcon, BoxIcon, ChatIcon, CheckIcon, ClockIcon, GridIcon, PhoneIcon, SearchIcon, UserIcon } from "@/components/icons";
 import { panelFor } from "@/lib/panels";
 import { SITE } from "@/lib/site";
@@ -114,8 +113,6 @@ export default async function HomePage() {
           ))}
         </ul>
       </section>
-
-      <NewToBarny />
 
       <section className="container-page mt-6" aria-label="Quick links">
         <ul className="grid grid-cols-3 gap-2 rounded-2xl border border-line bg-surface p-3 sm:grid-cols-5 sm:p-4">
