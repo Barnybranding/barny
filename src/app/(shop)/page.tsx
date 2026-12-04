@@ -1,23 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getCategoryRails } from "@/lib/catalogue";
+import { getCategories, getCategoryRails } from "@/lib/catalogue";
 import { ProductCard } from "@/components/product-card";
 import { ProductRail } from "@/components/product-rail";
 import { NewToBarny } from "@/components/new-to-barny";
 import { ArrowRightIcon, BoxIcon, ChatIcon, CheckIcon, ClockIcon, PhoneIcon, SearchIcon } from "@/components/icons";
+import { panelFor } from "@/lib/panels";
 import { SITE } from "@/lib/site";
 
-const RAIL_PANELS = [
-  { panel: "bg-[#4c1d95]", title: "text-white", sub: "text-white/80", pill: "bg-white text-ink" },
-  { panel: "bg-[#fdf0e1]", title: "text-[#9a4a00]", sub: "text-ink/65", pill: "bg-white text-ink ring-1 ring-[#f0d7b8]" },
-  { panel: "bg-[#f68b1e]", title: "text-ink", sub: "text-ink/80", pill: "bg-white text-ink" },
-  { panel: "bg-[#ece4fb]", title: "text-[#4c1d95]", sub: "text-ink/65", pill: "bg-white text-ink ring-1 ring-[#d9cdf3]" },
-  { panel: "bg-[#2b2833]", title: "text-white", sub: "text-white/75", pill: "bg-white text-ink" },
-  { panel: "bg-[#f4efe3]", title: "text-[#6b4f12]", sub: "text-ink/65", pill: "bg-white text-ink ring-1 ring-[#e6dcc3]" },
-] as const;
-
 export default async function HomePage() {
-  const rails = await getCategoryRails(10);
+  const [rails, allCategories] = await Promise.all([getCategoryRails(10), getCategories()]);
 
   return (
     <>
@@ -78,7 +70,7 @@ export default async function HomePage() {
       </section>
 
       {rails.map(({ category, products }, index) => {
-        const look = RAIL_PANELS[index % RAIL_PANELS.length];
+        const look = panelFor(Math.max(0, allCategories.findIndex((c) => c.id === category.id)));
         return (
           <section key={category.id} id={`cat-${category.slug}`} className="container-page mt-8 scroll-mt-48" aria-labelledby={`rail-${category.slug}`}>
             <div className={`rounded-2xl px-4 pb-4 pt-5 sm:px-6 sm:pb-6 sm:pt-6 ${look.panel}`}>
