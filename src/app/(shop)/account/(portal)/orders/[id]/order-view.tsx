@@ -8,6 +8,7 @@ import { useAuth } from "@/components/portal/auth-provider";
 import { ChatPanel } from "@/components/portal/chat-panel";
 import { NextStep } from "@/components/portal/next-step";
 import { ReorderButton } from "@/components/portal/reorder-button";
+import { ChangeAddress } from "@/components/portal/change-address";
 import { PaymentCard } from "@/components/portal/payment-card";
 import { StageTracker } from "@/components/portal/stage-tracker";
 import { Alert, EmptyState, SkeletonRows, StatusBadge } from "@/components/portal/ui";
@@ -178,9 +179,15 @@ export function OrderView({ orderId }: { orderId: string }) {
               <div className="flex justify-between gap-4"><dt className="text-muted">Status</dt><dd className="font-semibold">{humanize(order.delivery_status)}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-muted">Expected</dt><dd className="font-semibold">{dateLabel(order.expected_delivery_date)}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-muted">Tracking</dt><dd className="font-semibold">{order.tracking_number || "Not assigned"}</dd></div>
-              {order.delivery_address && (
-                <div><dt className="text-muted">Address</dt><dd className="mt-1 whitespace-pre-wrap font-medium">{order.delivery_address}</dd></div>
-              )}
+              <div>
+                <dt className="flex items-center justify-between gap-3 text-muted">
+                  Delivery address
+                  {!["completed", "cancelled"].includes(order.order_status) && ["not_scheduled", "scheduled", "processing", "ready_for_dispatch"].includes(order.delivery_status) && (
+                    <ChangeAddress orderId={order.id} onChanged={() => setReload((n) => n + 1)} />
+                  )}
+                </dt>
+                <dd className="mt-1 whitespace-pre-wrap font-medium">{order.delivery_address || "No address on this order yet."}</dd>
+              </div>
             </dl>
           </section>
 

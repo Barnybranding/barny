@@ -490,3 +490,45 @@ export async function assignOrder(orderId: string, userId: string) {
   const { error } = await db().rpc("assign_order", { target_order_id: orderId, assign_to: userId });
   if (error) throw error;
 }
+
+/* ---------------------------- address book ---------------------------- */
+
+const ADDRESS_COLUMNS = "id, recipient_name, phone, extra_phone, state, city, address, is_default";
+type AddressRow = Omit<import("@/lib/addresses").SavedAddress, "extra_phone"> & { extra_phone: string | null };
+
+export async function listMyAddresses(): Promise<import("@/lib/addresses").SavedAddress[]> {
+  const { data, error } = await db().from("customer_addresses").select(ADDRESS_COLUMNS).order("is_default", { ascending: false }).order("created_at", { ascending: false });
+  if (error) throw error;
+  return ((data ?? []) as AddressRow[]).map((a) => ({ ...a, extra_phone: a.extra_phone ?? "" }));
+}
+
+export async function saveAddress(fields: import("@/lib/addresses").AddressFields, options: { id?: string; makeDefault?: boolean } = {}) {
+  const row = {
+    recipient_name: fields.recipient_name.trim(), phone: fields.phone.trim(), extra_phone: fields.extra_phone.trim() || null,
+    state: fields.state, city: fields.city.trim(), address: fields.address.trim(),
+    ...(options.makeDefault ? { is_default: true } : {}),
+  };
+  if (options.id) {
+    const { error } = await db().from("customer_addresses").update(row).eq("id", options.id);
+    if (error) throw error;
+    return options.id;
+  }
+  const { data: customer, error: cErr } = await db().rpc("my_customer_id");
+  if (cErr || !customer) throw cErr ?? new Error("Customer profile not found");
+  const { data, error } = await db().from("customer_addresses").insert({ ...row, customer_id: customer }).select("id").single();
+  if (error) throw error;
+  return data.id as string;
+}
+
+export async function deleteAddress(id: string) {
+  const { error } = await db().from("customer_addresses").delete().eq("id", id);
+  if (error) throw error;
+}
+export async function makeDefaultAddress(id: string) {
+  const { error } = await db().from("customer_addresses").update({ is_default: true }).eq("id", id);
+  if (error) throw error;
+}
+export async function setOrderAddress(orderId: string, address: string) {
+  const { error } = await db().rpc("set_order_address", { target_order_id: orderId, new_address: address });
+  if (error) throw error;
+}

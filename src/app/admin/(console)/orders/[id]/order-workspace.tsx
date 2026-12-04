@@ -251,6 +251,21 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
               <div className="flex justify-between gap-4"><dt className="text-muted">Email</dt><dd className="break-all font-semibold">{customer?.email || "—"}</dd></div>
               <div className="flex justify-between gap-4"><dt className="text-muted">Phone</dt><dd className="font-semibold">{customer?.phone || "—"}</dd></div>
             </dl>
+            <div className="mt-4 rounded-xl bg-page p-3.5 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-semibold">Deliver to</p>
+                {order.delivery_address && (
+                  <button
+                    type="button"
+                    onClick={() => { void navigator.clipboard?.writeText(order.delivery_address ?? ""); setNotice({ tone: "success", text: "Delivery address copied." }); }}
+                    className="text-xs font-semibold text-plum hover:underline"
+                  >
+                    Copy
+                  </button>
+                )}
+              </div>
+              <p className="mt-1.5 whitespace-pre-wrap">{order.delivery_address || "No delivery address on this order yet."}</p>
+            </div>
           </section>
 
           <div className="card overflow-hidden">
@@ -441,7 +456,7 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
               </div>
               <div>
                 <label htmlFor="address" className="label">Delivery address</label>
-                <textarea id="address" rows={2} value={address} onChange={(e) => setAddress(e.target.value)} className="field" />
+                <textarea id="address" rows={4} value={address} onChange={(e) => setAddress(e.target.value)} className="field" />
               </div>
               <div>
                 <label htmlFor="notes" className="label">Notes <span className="font-normal text-muted">(the customer can see these)</span></label>

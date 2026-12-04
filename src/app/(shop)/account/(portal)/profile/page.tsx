@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getMyProfile, updateMyProfile } from "@/lib/portal/api";
 import { validPhone } from "@/lib/portal/auth";
@@ -28,7 +29,7 @@ export default function ProfilePage() {
     setBusy(true);
     setMessage(null);
     try {
-      await updateMyProfile({ full_name: form.full_name.trim(), phone: form.phone.trim(), company_name: form.company_name.trim(), address: form.address.trim() });
+      await updateMyProfile({ full_name: form.full_name.trim(), phone: form.phone.trim(), company_name: form.company_name.trim(), address: form.address });
       setMessage({ tone: "success", text: "Profile saved." });
     } catch (err) {
       setMessage({ tone: "error", text: (err as Error).message || "We couldn't save your profile." });
@@ -69,10 +70,9 @@ export default function ProfilePage() {
               <label htmlFor="p-company" className="label">Organisation</label>
               <input id="p-company" value={form.company_name} onChange={set("company_name")} className="field" />
             </div>
-            <div>
-              <label htmlFor="p-address" className="label">Delivery address</label>
-              <textarea id="p-address" rows={3} value={form.address} onChange={set("address")} className="field" />
-            </div>
+            <p className="rounded-xl bg-page p-3 text-sm text-muted">
+              Delivery addresses now live in your <Link href="/account/addresses" className="font-semibold text-plum underline">address book</Link>, where you can save several and choose one when you order.
+            </p>
             <button type="submit" disabled={busy} className="btn-primary">{busy ? "Saving…" : "Save changes"}</button>
           </form>
         )}

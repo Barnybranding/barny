@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { clampQuantity, clearCart, removeFromCart, updateCartItem, useCart, type CartItem } from "@/lib/cart";
 import { getSupabase } from "@/lib/supabase-browser";
+import { AddressPicker } from "@/components/portal/address-picker";
 import { ArrowRightIcon, TrashIcon } from "@/components/icons";
 
 function CartLine({ item }: { item: CartItem }) {
@@ -70,7 +71,8 @@ function useSession() {
 
 function Checkout({ items, session }: { items: CartItem[]; session: Session }) {
   const router = useRouter();
-  const [address, setAddress] = useState("");
+  const [address, setAddress] = useState<string | null>(null);
+  const [me, setMe] = useState<{ name: string; phone: string }>({ name: "", phone: "" });
   const [neededBy, setNeededBy] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,14 +81,15 @@ function Checkout({ items, session }: { items: CartItem[]; session: Session }) {
   useEffect(() => {
     getSupabase()
       .from("customers")
-      .select("address")
+      .select("full_name, phone")
       .eq("auth_user_id", session.user.id)
       .maybeSingle()
-      .then(({ data }) => { if (data?.address) setAddress((a) => a || data.address); });
+      .then(({ data }) => { if (data) setMe({ name: data.full_name ?? "", phone: data.phone ?? "" }); });
   }, [session.user.id]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!address) return setError("Choose a delivery address, or add one, before sending your request.");
     setBusy(true);
     setError(null);
     const itemNotes = items.filter((i) => i.notes).map((i) => `• ${i.name}: ${i.notes}`);
@@ -97,7 +100,7 @@ function Checkout({ items, session }: { items: CartItem[]; session: Session }) {
     ].filter(Boolean).join("\n\n").slice(0, 4000);
 
     const { data, error: rpcError } = await getSupabase().rpc("create_customer_order", {
-      requested_delivery_address: address.trim(),
+      requested_delivery_address: address,
       customer_notes: customerNotes || "Quote request from the website",
       items: items.map((i) => ({ product_name: i.name, quantity: i.quantity })),
     });
@@ -117,8 +120,8 @@ function Checkout({ items, session }: { items: CartItem[]; session: Session }) {
   return (
     <form onSubmit={submit} className="space-y-4">
       <div>
-        <label htmlFor="address" className="label">Delivery address</label>
-        <textarea id="address" rows={3} required maxLength={500} value={address} onChange={(e) => setAddress(e.target.value)} className="field" placeholder="Street, area, city, state" />
+        <p className="label">Delivery address</p>
+        <AddressPicker key={me.name + me.phone} onChange={setAddress} defaultName={me.name} defaultPhone={me.phone} />
       </div>
       <div>
         <label htmlFor="needed-by" className="label">Needed by <span className="font-normal text-muted">(optional)</span></label>
