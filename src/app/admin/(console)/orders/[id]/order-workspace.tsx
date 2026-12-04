@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { AssignOrder } from "@/components/portal/assign-order";
 import { claimQuote, editOrderItem, getOrderStaffNames, getStaffOrder, listOrderPayments, listQuotes, releaseQuote, saveCharges, sendQuote, takeOverQuote, updateItemPrices, updateOrder } from "@/lib/portal/api";
 import { DELIVERY_STATUSES, dateLabel, humanize, money, ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/portal/format";
 import type { Order, OrderPayment, Quote, StaffName } from "@/lib/portal/types";
@@ -202,6 +203,9 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {unclaimed && <button type="button" disabled={busy} onClick={() => run(() => claimQuote(order.id), "You've claimed this request.")} className="btn-primary">Claim this request</button>}
+          {isSuper && !["completed", "cancelled"].includes(order.order_status) && (
+            <AssignOrder orderId={order.id} orderNumber={order.order_number} heldBy={order.claimed_by} label={unclaimed ? "Assign to an agent" : "Transfer"} onDone={(text) => { setNotice({ tone: "success", text }); void load(); }} />
+          )}
           {!unclaimed && !mine && isSuper && <button type="button" disabled={busy} onClick={() => run(() => takeOverQuote(order.id), "You've taken over this order.")} className="btn-primary">Take over</button>}
           {!unclaimed && canManage && (
             <button

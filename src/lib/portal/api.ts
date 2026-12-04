@@ -478,3 +478,15 @@ export async function listAudit(search: string, beforeId?: number): Promise<Audi
   if (error) throw error;
   return (data ?? []) as AuditEntry[];
 }
+
+// Super admin: give an order to a chosen team member. Works for a request on
+// the waiting list and for moving an order from one agent to another.
+export async function listAssignableStaff() {
+  const { data, error } = await db().rpc("assignable_staff");
+  if (error) throw error;
+  return (data ?? []) as { user_id: string; display_name: string | null; email: string; role: "agent" | "super_admin"; open_orders: number }[];
+}
+export async function assignOrder(orderId: string, userId: string) {
+  const { error } = await db().rpc("assign_order", { target_order_id: orderId, assign_to: userId });
+  if (error) throw error;
+}

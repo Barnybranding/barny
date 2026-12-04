@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AssignOrder } from "@/components/portal/assign-order";
 import { claimQuote, listAllOrders, listMyClaimedOrders, listStaff, listWaitingQuotes } from "@/lib/portal/api";
 import { dateLabel, money, timeAgo } from "@/lib/portal/format";
 import type { Order } from "@/lib/portal/types";
@@ -125,6 +126,9 @@ export function QueueView() {
                       <p className="text-xs text-muted">{dateLabel(o.order_date)}</p>
                     )}
                   </div>
+                  {role === "super_admin" && !["completed", "cancelled"].includes(o.order_status) && (
+                    <AssignOrder orderId={o.id} orderNumber={o.order_number} heldBy={o.claimed_by} className="btn-secondary px-5 py-2.5" onDone={() => setReload((n) => n + 1)} />
+                  )}
                   {!o.claimed_by ? (
                     <button type="button" onClick={() => claim(o.id)} disabled={claiming === o.id} className="btn-primary px-5 py-2.5">
                       {claiming === o.id ? "Claiming…" : "Claim"}
