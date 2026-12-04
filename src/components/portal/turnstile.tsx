@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TURNSTILE_SITE_KEY } from "@/lib/site";
 
 type TurnstileApi = {
@@ -22,6 +22,24 @@ function loadScript() {
     document.head.appendChild(s);
   });
   return loading;
+}
+
+// Lets a visitor press the submit button straight away. If the bot check has
+// not finished yet, the form shows "Verifying…" and submits by itself the
+// moment the check passes, so a slow check never looks like a dead button.
+export function useCaptchaGate() {
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const [waiting, setWaiting] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (waiting && captcha) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setWaiting(false);
+      formRef.current?.requestSubmit();
+    }
+  }, [waiting, captcha]);
+  return { captcha, setCaptcha, captchaReset, setCaptchaReset, waiting, setWaiting, formRef };
 }
 
 // Cloudflare's bot check. Usually invisible; it only shows something when it

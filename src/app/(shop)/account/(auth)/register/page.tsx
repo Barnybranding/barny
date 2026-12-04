@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { friendlyAuthError, signUp, validEmail, validPassword, validPhone } from "@/lib/portal/auth";
 import { AuthCard, PasswordInput } from "@/components/portal/auth-card";
-import { Turnstile } from "@/components/portal/turnstile";
+import { Turnstile, useCaptchaGate } from "@/components/portal/turnstile";
 import { GoogleButton } from "@/components/portal/google-button";
 import { Alert } from "@/components/portal/ui";
 
@@ -12,8 +12,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const [form, setForm] = useState({ fullName: "", email: "", phone: "", companyName: "", password: "" });
   const [busy, setBusy] = useState(false);
-  const [captcha, setCaptcha] = useState<string | null>(null);
-  const [captchaReset, setCaptchaReset] = useState(0);
+  const { captcha, setCaptcha, captchaReset, setCaptchaReset, waiting, setWaiting, formRef } = useCaptchaGate();
   const [error, setError] = useState<string | null>(null);
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -24,6 +23,7 @@ export default function RegisterPage() {
     if (!validEmail(email.trim())) return setError("Enter a valid email address.");
     if (phone.trim() && !validPhone(phone.trim())) return setError("Enter a valid phone number, or leave it blank.");
     if (!validPassword(password)) return setError("Use at least 8 characters, including a letter and a number.");
+    if (!captcha) { setWaiting(true); return; }
     setBusy(true);
     setError(null);
     try {
@@ -46,7 +46,7 @@ export default function RegisterPage() {
         {error && <Alert>{error}</Alert>}
         <GoogleButton returnTo={null} onError={setError} />
       </div>
-      <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
+      <form ref={formRef} onSubmit={submit} className="mt-4 space-y-4" noValidate>
         <div>
           <label htmlFor="fullName" className="label">Full name</label>
           <input id="fullName" autoComplete="name" value={form.fullName} onChange={set("fullName")} required className="field" />
@@ -68,7 +68,7 @@ export default function RegisterPage() {
         </div>
         <p className="text-xs text-muted">By creating an account you agree to our <Link href="/terms" className="font-semibold text-plum underline">Terms of Service</Link> and <Link href="/privacy" className="font-semibold text-plum underline">Privacy Policy</Link>.</p>
         <Turnstile onToken={setCaptcha} resetSignal={captchaReset} />
-        <button type="submit" disabled={busy || !captcha} className="btn-primary w-full">{busy ? "Creating account…" : "Create account"}</button>
+        <button type="submit" disabled={busy || waiting} className="btn-primary w-full">{busy ? "Creating account…" : waiting ? "Verifying you're human…" : "Create account"}</button>
       </form>
     </AuthCard>
   );

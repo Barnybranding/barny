@@ -6,7 +6,7 @@ import { getSupabase } from "@/lib/supabase-browser";
 import { friendlyAuthError, safeReturn, signIn, validEmail } from "@/lib/portal/auth";
 import { useAuth } from "@/components/portal/auth-provider";
 import { AuthCard, PasswordInput } from "@/components/portal/auth-card";
-import { Turnstile } from "@/components/portal/turnstile";
+import { Turnstile, useCaptchaGate } from "@/components/portal/turnstile";
 import { GoogleButton } from "@/components/portal/google-button";
 import { ADMIN_URL } from "@/lib/site";
 import { Alert } from "@/components/portal/ui";
@@ -18,8 +18,7 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [captcha, setCaptcha] = useState<string | null>(null);
-  const [captchaReset, setCaptchaReset] = useState(0);
+  const { captcha, setCaptcha, captchaReset, setCaptchaReset, waiting, setWaiting, formRef } = useCaptchaGate();
   const [error, setError] = useState<string | null>(null);
 
   const returnTo = params.get("returnTo");
@@ -41,6 +40,7 @@ export function LoginForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!validEmail(email.trim())) return setError("Enter a valid email address.");
+    if (!captcha) { setWaiting(true); return; }
     setBusy(true);
     setError(null);
     try {
@@ -66,14 +66,14 @@ export function LoginForm() {
         {error && <Alert>{error}</Alert>}
         <GoogleButton returnTo={returnTo} onError={setError} />
       </div>
-      <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
+      <form ref={formRef} onSubmit={submit} className="mt-4 space-y-4" noValidate>
         <div>
           <label htmlFor="email" className="label">Email address</label>
           <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="field" />
         </div>
         <PasswordInput id="password" value={password} onChange={setPassword} autoComplete="current-password" />
         <Turnstile onToken={setCaptcha} resetSignal={captchaReset} />
-        <button type="submit" disabled={busy || !captcha} className="btn-primary w-full">{busy ? "Signing in…" : "Sign in"}</button>
+        <button type="submit" disabled={busy || waiting} className="btn-primary w-full">{busy ? "Signing in…" : waiting ? "Verifying you're human…" : "Sign in"}</button>
       </form>
     </AuthCard>
   );

@@ -7,7 +7,7 @@ import { getSupabase } from "@/lib/supabase-browser";
 import { friendlyAuthError, safeReturn, signIn, signOut, validEmail } from "@/lib/portal/auth";
 import { useAuth } from "@/components/portal/auth-provider";
 import { PasswordInput } from "@/components/portal/auth-card";
-import { Turnstile } from "@/components/portal/turnstile";
+import { Turnstile, useCaptchaGate } from "@/components/portal/turnstile";
 import { Alert } from "@/components/portal/ui";
 
 function StaffLoginForm() {
@@ -17,8 +17,7 @@ function StaffLoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [captcha, setCaptcha] = useState<string | null>(null);
-  const [captchaReset, setCaptchaReset] = useState(0);
+  const { captcha, setCaptcha, captchaReset, setCaptchaReset, waiting, setWaiting, formRef } = useCaptchaGate();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,6 +29,7 @@ function StaffLoginForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!validEmail(email.trim())) return setError("Enter a valid email address.");
+    if (!captcha) { setWaiting(true); return; }
     setBusy(true);
     setError(null);
     try {
@@ -55,7 +55,7 @@ function StaffLoginForm() {
         <Image src="/images/logo.jpg" alt="Barny Branding Co." width={682} height={262} className="h-10 w-auto" />
         <h1 className="mt-6 text-2xl font-extrabold tracking-tight">Staff sign in</h1>
         <p className="mt-1 text-sm text-muted">For agents and administrators only.</p>
-        <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+        <form ref={formRef} onSubmit={submit} className="mt-6 space-y-4" noValidate>
           {error && <Alert>{error}</Alert>}
           <div>
             <label htmlFor="staff-email" className="label">Email address</label>
@@ -63,7 +63,7 @@ function StaffLoginForm() {
           </div>
           <PasswordInput id="staff-password" value={password} onChange={setPassword} autoComplete="current-password" />
           <Turnstile onToken={setCaptcha} resetSignal={captchaReset} />
-          <button type="submit" disabled={busy || !captcha} className="btn-primary w-full">{busy ? "Signing in…" : "Sign in"}</button>
+          <button type="submit" disabled={busy || waiting} className="btn-primary w-full">{busy ? "Signing in…" : waiting ? "Verifying you're human…" : "Sign in"}</button>
         </form>
         <div className="mt-6 flex justify-between border-t border-line pt-4 text-sm">
           <Link href="/account/reset-password" className="text-muted hover:underline">Forgot password?</Link>

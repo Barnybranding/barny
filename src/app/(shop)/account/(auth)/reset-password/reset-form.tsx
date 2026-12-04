@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { friendlyAuthError, sendPasswordReset, updatePassword, validEmail, validPassword } from "@/lib/portal/auth";
 import { useAuth } from "@/components/portal/auth-provider";
 import { AuthCard, PasswordInput } from "@/components/portal/auth-card";
-import { Turnstile } from "@/components/portal/turnstile";
+import { Turnstile, useCaptchaGate } from "@/components/portal/turnstile";
 import { Alert, SkeletonRows } from "@/components/portal/ui";
 
 export function ResetForm() {
@@ -19,12 +19,12 @@ export function ResetForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const [captcha, setCaptcha] = useState<string | null>(null);
-  const [captchaReset, setCaptchaReset] = useState(0);
+  const { captcha, setCaptcha, captchaReset, setCaptchaReset, waiting, setWaiting, formRef } = useCaptchaGate();
 
   async function request(e: React.FormEvent) {
     e.preventDefault();
     if (!validEmail(email.trim())) return setError("Enter a valid email address.");
+    if (!captcha) { setWaiting(true); return; }
     setBusy(true);
     setError(null);
     try {
@@ -85,14 +85,14 @@ export function ResetForm() {
       {sent ? (
         <Alert tone="success">If an account exists for that address, a reset link is on its way. Check your inbox and spam folder.</Alert>
       ) : (
-        <form onSubmit={request} className="space-y-4" noValidate>
+        <form ref={formRef} onSubmit={request} className="space-y-4" noValidate>
           {error && <Alert>{error}</Alert>}
           <div>
             <label htmlFor="reset-email" className="label">Email address</label>
             <input id="reset-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="field" />
           </div>
           <Turnstile onToken={setCaptcha} resetSignal={captchaReset} />
-          <button type="submit" disabled={busy || !captcha} className="btn-primary w-full">{busy ? "Sending…" : "Send reset link"}</button>
+          <button type="submit" disabled={busy || waiting} className="btn-primary w-full">{busy ? "Sending…" : waiting ? "Verifying you're human…" : "Send reset link"}</button>
         </form>
       )}
     </AuthCard>
