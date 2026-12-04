@@ -42,7 +42,9 @@ export function ProductEditor({ product, categories, onClose, onSaved }: {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const initialGallery = useRef(product?.gallery ?? []);
+  // Every image the product had when the editor opened; any that are no longer
+  // used when it is saved get cleaned up from Cloudinary.
+  const initialIds = useRef([product?.image_public_id ?? null, ...(product?.gallery ?? []).map(publicIdFromUrl)].filter((x): x is string => !!x));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -69,6 +71,28 @@ export function ProductEditor({ product, categories, onClose, onSaved }: {
     }
   }
 
+  const pickMain = (f: File | null) => {
+    setMainFile(f);
+    setMainPreview(f ? URL.createObjectURL(f) : null);
+  };
+  function removeMain() {
+    pickMain(null);
+    setD((x) => ({ ...x, image_url: null, image_public_id: null }));
+  }
+  // Promote a gallery photo; the old main photo takes its place in the gallery.
+  function makeMain(url: string) {
+    setD((x) => {
+      const old = x.image_url;
+      return {
+        ...x,
+        image_url: url,
+        image_public_id: publicIdFromUrl(url),
+        gallery: x.gallery.map((u) => (u === url ? old : u)).filter((u): u is string => !!u),
+      };
+    });
+    pickMain(null);
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (d.name.trim().length < 2) return setError("Give the product a name.");
@@ -79,7 +103,6 @@ export function ProductEditor({ product, categories, onClose, onSaved }: {
     setError(null);
     try {
       let image_url = d.image_url, image_public_id = d.image_public_id;
-      const replacedPublicId = product?.image_public_id ?? null;
       if (mainFile) {
         const up = await uploadToCloudinary(mainFile, "barny/products");
         image_url = up.url;
@@ -92,8 +115,8 @@ export function ProductEditor({ product, categories, onClose, onSaved }: {
         is_featured: d.is_featured, is_active: d.is_active, sort_order: Number(d.sort_order) || 0,
         seo_title: d.seo_title, seo_description: d.seo_description, specs: d.specs, gallery: d.gallery, image_url, image_public_id,
       });
-      if (mainFile && replacedPublicId && replacedPublicId !== image_public_id) void deleteCloudinaryAsset(replacedPublicId);
-      for (const url of initialGallery.current.filter((u) => !d.gallery.includes(u))) void deleteCloudinaryAsset(publicIdFromUrl(url));
+      const kept = new Set([image_public_id, ...d.gallery.map(publicIdFromUrl)]);
+      for (const id of initialIds.current) if (!kept.has(id)) void deleteCloudinaryAsset(id);
       onSaved();
     } catch (err) {
       setError((err as Error).message || "Could not save the product.");
@@ -153,18 +176,14 @@ export function ProductEditor({ product, categories, onClose, onSaved }: {
                 {shownImage && <img src={shownImage} alt="" className="size-full object-cover" />}
               </div>
               <div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  aria-label="Choose main photo"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0] ?? null;
-                    setMainFile(f);
-                    setMainPreview(f ? URL.createObjectURL(f) : null);
-                  }}
-                  className="text-sm"
-                />
-                <p className="mt-1 text-xs text-muted">Use a sharp photo at least 1200px wide. It&apos;s resized automatically for each screen.</p>
+                <div className="flex flex-wrap gap-2">
+                  <label className="btn-secondary cursor-pointer px-4 py-2 text-sm">
+                    {shownImage ? "Replace photo" : "Choose photo"}
+                    <input type="file" accept="image/*" aria-label="Choose main photo" className="sr-only" onChange={(e) => { pickMain(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+                  </label>
+                  {shownImage && <button type="button" onClick={removeMain} className="btn-secondary px-4 py-2 text-sm text-danger">Remove</button>}
+                </div>
+                <p className="mt-2 text-xs text-muted">Use a sharp photo at least 1200px wide. It&apos;s resized automatically for each screen. To use one of the extra photos as the main photo, press &quot;Make main&quot; on it below.</p>
               </div>
             </div>
           </section>
@@ -173,15 +192,18 @@ export function ProductEditor({ product, categories, onClose, onSaved }: {
             <p className="label">More photos <span className="font-normal text-muted">(close-ups, finished jobs, sizes)</span></p>
             <ul className="flex flex-wrap gap-3">
               {d.gallery.map((url) => (
-                <li key={url} className="relative">
+                <li key={url} className="relative w-24">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={url} alt="" className="size-20 rounded-lg object-cover" />
+                  <img src={url} alt="" className="size-24 rounded-lg object-cover" />
+                  <button type="button" onClick={() => makeMain(url)} className="mt-1.5 w-full rounded-lg border border-line px-2 py-1 text-xs font-semibold hover:border-plum hover:text-plum">Make main</button>
                   <button type="button" onClick={() => set("gallery", d.gallery.filter((u) => u !== url))} aria-label="Remove photo" className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-ink text-xs text-white">✕</button>
                 </li>
               ))}
             </ul>
-            <input type="file" accept="image/*" multiple aria-label="Add more photos" onChange={(e) => { void addGallery(e.target.files); e.target.value = ""; }} className="mt-3 text-sm" />
-            {uploading && <p className="mt-1 text-xs text-muted">Uploading…</p>}
+            <label className="btn-secondary mt-3 inline-flex cursor-pointer px-4 py-2 text-sm">
+              {uploading ? "Uploading…" : "Add photos"}
+              <input type="file" accept="image/*" multiple aria-label="Add more photos" disabled={uploading} className="sr-only" onChange={(e) => { void addGallery(e.target.files); e.target.value = ""; }} />
+            </label>
           </section>
 
           <section className="grid gap-4 sm:grid-cols-2">
