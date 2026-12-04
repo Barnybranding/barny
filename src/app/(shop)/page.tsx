@@ -7,16 +7,14 @@ import { NewToBarny } from "@/components/new-to-barny";
 import { ArrowRightIcon, BoxIcon, ChatIcon, CheckIcon, ClockIcon, PhoneIcon, SearchIcon } from "@/components/icons";
 import { SITE } from "@/lib/site";
 
-// Soft, low-saturation bands with a deeper edge in the same hue. Class names
-// are written out in full so Tailwind can see them.
-const RAIL_TINTS = [
-  "border-[#4c1d95] bg-[#f1ecfa]",
-  "border-[#e07a10] bg-[#fdf0e1]",
-  "border-[#2f7d55] bg-[#e8f4ec]",
-  "border-[#2a64a8] bg-[#e8f0fa]",
-  "border-[#b04459] bg-[#faeaed]",
-  "border-[#9a7424] bg-[#f6f0e0]",
-];
+const RAIL_PANELS = [
+  { panel: "bg-[#4c1d95]", title: "text-white", sub: "text-white/80", pill: "bg-white text-ink" },
+  { panel: "bg-[#fdf0e1]", title: "text-[#9a4a00]", sub: "text-ink/65", pill: "bg-white text-ink ring-1 ring-[#f0d7b8]" },
+  { panel: "bg-[#f68b1e]", title: "text-ink", sub: "text-ink/80", pill: "bg-white text-ink" },
+  { panel: "bg-[#ece4fb]", title: "text-[#4c1d95]", sub: "text-ink/65", pill: "bg-white text-ink ring-1 ring-[#d9cdf3]" },
+  { panel: "bg-[#2b2833]", title: "text-white", sub: "text-white/75", pill: "bg-white text-ink" },
+  { panel: "bg-[#f4efe3]", title: "text-[#6b4f12]", sub: "text-ink/65", pill: "bg-white text-ink ring-1 ring-[#e6dcc3]" },
+] as const;
 
 export default async function HomePage() {
   const rails = await getCategoryRails(10);
@@ -79,28 +77,33 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      {rails.map(({ category, products }, index) => (
-        <section key={category.id} id={`cat-${category.slug}`} className="container-page mt-10 scroll-mt-48" aria-labelledby={`rail-${category.slug}`}>
-          <div className={`flex items-center justify-between gap-4 rounded-[10px] border-l-[3px] px-4 py-4 sm:px-6 ${RAIL_TINTS[index % RAIL_TINTS.length]}`}>
-            <div>
-              <h2 id={`rail-${category.slug}`} className="text-xl font-bold tracking-tight sm:text-2xl">{category.name}</h2>
-              <p className="mt-0.5 text-sm text-ink/60">{category.productCount} products</p>
+      {rails.map(({ category, products }, index) => {
+        const look = RAIL_PANELS[index % RAIL_PANELS.length];
+        return (
+          <section key={category.id} id={`cat-${category.slug}`} className="container-page mt-8 scroll-mt-48" aria-labelledby={`rail-${category.slug}`}>
+            <div className={`rounded-2xl px-4 pb-4 pt-5 sm:px-6 sm:pb-6 sm:pt-6 ${look.panel}`}>
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 id={`rail-${category.slug}`} className={`text-xl font-extrabold tracking-tight sm:text-2xl ${look.title}`}>{category.name}</h2>
+                  <p className={`mt-0.5 text-sm font-medium ${look.sub}`}>{category.productCount} products</p>
+                </div>
+                <Link href={`/category/${category.slug}`} className={`flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold shadow-sm hover:shadow-md ${look.pill}`}>
+                  See all <ArrowRightIcon />
+                </Link>
+              </div>
+              <div className="mt-4">
+                <ProductRail label={category.name}>
+                  {products.map((p) => (
+                    <li key={p.id} className="w-40 shrink-0 snap-start sm:w-52 lg:w-56">
+                      <ProductCard product={p} priority={index === 0 && p === products[0]} />
+                    </li>
+                  ))}
+                </ProductRail>
+              </div>
             </div>
-            <Link href={`/category/${category.slug}`} className="flex shrink-0 items-center gap-1 text-sm font-semibold text-ink hover:underline">
-              See all <ArrowRightIcon />
-            </Link>
-          </div>
-          <div className="mt-4">
-            <ProductRail label={category.name}>
-              {products.map((p) => (
-                <li key={p.id} className="w-40 shrink-0 snap-start sm:w-52 lg:w-56">
-                  <ProductCard product={p} priority={index === 0 && p === products[0]} />
-                </li>
-              ))}
-            </ProductRail>
-          </div>
-        </section>
-      ))}
+          </section>
+        );
+      })}
 
       <section className="container-page mt-14" aria-labelledby="how-heading">
         <div className="card p-6 sm:p-10">
