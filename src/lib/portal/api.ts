@@ -92,14 +92,14 @@ export async function getMyOrder(orderId: string): Promise<Order | null> {
 const STAFF_ORDER = `*, customers(id, full_name, email, phone, company_name), order_items(*)`;
 
 export async function listWaitingQuotes(): Promise<Order[]> {
-  const { data, error } = await db().from("orders").select(STAFF_ORDER).is("claimed_by", null).order("order_date", { ascending: true });
+  const { data, error } = await db().from("orders").select(STAFF_ORDER).is("claimed_by", null).not("order_status", "in", "(completed,cancelled)").order("order_date", { ascending: true });
   if (error) throw error;
   return (data ?? []) as Order[];
 }
 
 // How many quote requests nobody has picked up yet.
 export async function countWaitingQuotes(): Promise<number> {
-  const { count, error } = await db().from("orders").select("id", { count: "exact", head: true }).is("claimed_by", null);
+  const { count, error } = await db().from("orders").select("id", { count: "exact", head: true }).is("claimed_by", null).not("order_status", "in", "(completed,cancelled)");
   if (error) throw error;
   return count ?? 0;
 }

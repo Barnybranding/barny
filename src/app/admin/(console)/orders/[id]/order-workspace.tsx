@@ -207,7 +207,7 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
             <AssignOrder orderId={order.id} orderNumber={order.order_number} heldBy={order.claimed_by} label={unclaimed ? "Assign to an agent" : "Transfer"} onDone={(text) => { setNotice({ tone: "success", text }); void load(); }} />
           )}
           {!unclaimed && !mine && isSuper && <button type="button" disabled={busy} onClick={() => run(() => takeOverQuote(order.id), "You've taken over this order.")} className="btn-primary">Take over</button>}
-          {!unclaimed && canManage && (
+          {!unclaimed && canManage && !["completed", "cancelled"].includes(order.order_status) && (
             <button
               type="button"
               disabled={busy}
