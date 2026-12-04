@@ -126,7 +126,7 @@ export function QueueView() {
                       <p className="text-xs text-muted">{dateLabel(o.order_date)}</p>
                     )}
                   </div>
-                  {role === "super_admin" && !["completed", "cancelled"].includes(o.order_status) && (
+                  {role === "super_admin" && (!o.claimed_by || !["completed", "cancelled"].includes(o.order_status)) && (
                     <AssignOrder orderId={o.id} orderNumber={o.order_number} heldBy={o.claimed_by} className="btn-secondary px-5 py-2.5" onDone={() => setReload((n) => n + 1)} />
                   )}
                   {!o.claimed_by ? (

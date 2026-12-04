@@ -203,7 +203,7 @@ export function OrderWorkspace({ orderId }: { orderId: string }) {
         </div>
         <div className="flex flex-wrap gap-2">
           {unclaimed && <button type="button" disabled={busy} onClick={() => run(() => claimQuote(order.id), "You've claimed this request.")} className="btn-primary">Claim this request</button>}
-          {isSuper && !["completed", "cancelled"].includes(order.order_status) && (
+          {isSuper && (unclaimed || !["completed", "cancelled"].includes(order.order_status)) && (
             <AssignOrder orderId={order.id} orderNumber={order.order_number} heldBy={order.claimed_by} label={unclaimed ? "Assign to an agent" : "Transfer"} onDone={(text) => { setNotice({ tone: "success", text }); void load(); }} />
           )}
           {!unclaimed && !mine && isSuper && <button type="button" disabled={busy} onClick={() => run(() => takeOverQuote(order.id), "You've taken over this order.")} className="btn-primary">Take over</button>}
