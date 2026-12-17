@@ -32,7 +32,7 @@ function describe(
   const order = ctx.orderNumber ?? 'your order';
   const customerPath = n.order_id ? `/account/orders/${n.order_id}` : '/account';
   const staffPath = n.order_id ? `/admin/orders/${n.order_id}` : '/admin';
-  const path = ctx.isStaff ? staffPath : customerPath;
+  const path = n.type.startsWith('enquiry_') ? '/admin/enquiries' : ctx.isStaff ? staffPath : customerPath;
 
   switch (n.type) {
     case 'quote_claimed':

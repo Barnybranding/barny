@@ -146,7 +146,7 @@ export function CartView() {
   if (items.length === 0) {
     return (
       <div className="card mx-auto max-w-lg p-10 text-center">
-        <h1 className="text-2xl font-bold">Your quote cart is empty</h1>
+        <h1 className="text-2xl font-bold">Your enquiry list is empty</h1>
         <p className="mt-2 text-muted">Add the products you need, then send one request for all of them.</p>
         <Link href="/categories" className="btn-primary mt-6">Browse products <ArrowRightIcon /></Link>
       </div>
@@ -156,7 +156,7 @@ export function CartView() {
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
       <section aria-labelledby="cart-heading">
-        <h1 id="cart-heading" className="text-3xl font-extrabold tracking-tight">Quote cart</h1>
+        <h1 id="cart-heading" className="text-3xl font-extrabold tracking-tight">Enquiry list</h1>
         <p className="mt-1 text-muted">{items.length} item{items.length === 1 ? "" : "s"} · quantities and details can be changed here.</p>
         <ul className="mt-4 divide-y divide-line">
           {items.map((i) => <CartLine key={i.productId} item={i} />)}

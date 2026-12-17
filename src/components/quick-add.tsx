@@ -8,7 +8,7 @@ type Props = {
   product: { id: string; slug: string; name: string; image: string | null; categoryName: string; minQuantity: number | null };
 };
 
-// A small "add to quote cart" control on a product card. Opens a compact
+// A small "add to enquiry list" control on a product card. Opens a compact
 // window to set the quantity, adds it, and leaves the shopper where they are.
 export function QuickAdd({ product }: Props) {
   const min = product.minQuantity ?? 1;
@@ -51,7 +51,7 @@ export function QuickAdd({ product }: Props) {
         ref={trigger}
         type="button"
         onClick={() => { setAdded(false); setOpen((v) => !v); }}
-        aria-label={`Add ${product.name} to quote cart`}
+        aria-label={`Add ${product.name} to enquiry list`}
         aria-expanded={open}
         className="absolute right-2 top-2 z-10 grid size-9 place-items-center rounded-full bg-surface text-plum shadow-[0_2px_10px_rgb(29_27_34/0.2)] transition hover:bg-plum hover:text-white"
       >
@@ -84,7 +84,7 @@ export function QuickAdd({ product }: Props) {
             <button type="button" onClick={() => step(quantity >= 500 ? 100 : quantity >= 100 ? 50 : 10)} aria-label="Increase quantity" className="grid size-8 shrink-0 place-items-center rounded-full border border-line text-lg leading-none hover:border-ink">+</button>
           </div>
           {product.minQuantity ? <p className="text-[11px] text-muted">Minimum {product.minQuantity.toLocaleString("en-NG")}</p> : null}
-          <button type="submit" className="btn-primary w-full gap-1.5 px-3 py-2 text-sm"><CartIcon className="size-4" /> Add to quote cart</button>
+          <button type="submit" className="btn-primary w-full gap-1.5 px-3 py-2 text-sm"><CartIcon className="size-4" /> Add to enquiry list</button>
         </form>
       )}
 

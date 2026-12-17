@@ -532,3 +532,49 @@ export async function setOrderAddress(orderId: string, address: string) {
   const { error } = await db().rpc("set_order_address", { target_order_id: orderId, new_address: address });
   if (error) throw error;
 }
+
+/* ------------------------- corporate enquiries ------------------------- */
+
+export type Enquiry = {
+  id: string; reference: string; organisation: string; contact_name: string; email: string; phone: string;
+  organisation_type: string | null; category: string | null; description: string; quantity: string | null;
+  delivery_date: string | null; budget: string | null; attachment_path: string | null; attachment_name: string | null;
+  status: "new" | "in_progress" | "quoted" | "won" | "closed"; assigned_to: string | null; staff_notes: string; created_at: string;
+};
+
+export async function listEnquiries(): Promise<Enquiry[]> {
+  const { data, error } = await db()
+    .from("enquiries")
+    .select("id, reference, organisation, contact_name, email, phone, organisation_type, category, description, quantity, delivery_date, budget, attachment_path, attachment_name, status, assigned_to, staff_notes, created_at")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  return (data ?? []) as Enquiry[];
+}
+
+export async function countNewEnquiries(): Promise<number> {
+  const { count, error } = await db().from("enquiries").select("id", { count: "exact", head: true }).eq("status", "new").is("assigned_to", null);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function updateEnquiry(id: string, changes: Partial<Pick<Enquiry, "status" | "assigned_to" | "staff_notes">>) {
+  const { data, error } = await db().from("enquiries").update(changes).eq("id", id).select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error("This enquiry has been taken by someone else. Refresh the list.");
+}
+
+// Claiming only succeeds while nobody else holds the enquiry.
+export async function claimEnquiry(id: string) {
+  const me = await userId();
+  const { data, error } = await db().from("enquiries").update({ assigned_to: me, status: "in_progress" }).eq("id", id).is("assigned_to", null).select("id");
+  if (error) throw error;
+  if (!data?.length) throw new Error("This enquiry has already been claimed.");
+}
+
+// A link to the attached file that stops working after a few minutes.
+export async function enquiryFileUrl(path: string, name: string) {
+  const { data, error } = await db().storage.from("enquiry-files").createSignedUrl(path, 300, { download: name });
+  if (error) throw error;
+  return data.signedUrl;
+}

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams, usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { countWaitingQuotes, subscribeNotifications } from "@/lib/portal/api";
+import { countNewEnquiries, countWaitingQuotes, subscribeNotifications } from "@/lib/portal/api";
 import { leaveAfterSignOut, signOut } from "@/lib/portal/auth";
 import { useAuth } from "./auth-provider";
 import { NotificationBell } from "./notification-bell";
@@ -15,7 +15,11 @@ function Nav() {
   const view = useSearchParams().get("view") ?? "waiting";
   const { role, userId } = useAuth();
   const [waiting, setWaiting] = useState(0);
-  const refresh = useCallback(() => { countWaitingQuotes().then(setWaiting).catch(() => {}); }, []);
+  const [enquiries, setEnquiries] = useState(0);
+  const refresh = useCallback(() => {
+    countWaitingQuotes().then(setWaiting).catch(() => {});
+    countNewEnquiries().then(setEnquiries).catch(() => {});
+  }, []);
   useEffect(() => {
     if (!userId) return;
     refresh();
@@ -25,6 +29,7 @@ function Nav() {
   }, [userId, refresh, pathname, view]);
   const items: NavItem[] = [
     { href: "/admin?view=waiting", label: "Waiting list", active: pathname === "/admin" && view === "waiting", alert: waiting },
+    { href: "/admin/enquiries", label: "Enquiries", active: pathname.startsWith("/admin/enquiries"), alert: enquiries },
     { href: "/admin?view=mine", label: "My chats", active: pathname === "/admin" && view === "mine" },
     { href: "/admin?view=all", label: "All orders", active: (pathname === "/admin" && view === "all") || pathname.startsWith("/admin/orders"), superOnly: true },
     { href: "/admin/dashboard", label: "Dashboard", active: pathname.startsWith("/admin/dashboard"), superOnly: true },

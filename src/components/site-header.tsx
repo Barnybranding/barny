@@ -1,19 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getCategories } from "@/lib/catalogue";
+import { SERVICES } from "@/lib/services";
 import { SITE } from "@/lib/site";
 import { AccountLink, CartLink } from "./header-client";
 import { MailIcon, PhoneIcon, SearchIcon } from "./icons";
 
-export async function SiteHeader() {
-  const categories = await getCategories();
+export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
       <div className="hidden bg-plum text-xs text-white/90 md:block">
         <div className="container-page flex h-8 items-center justify-between">
-          <span>Branded print, signage and merchandise, delivered across Nigeria</span>
+          <span>Corporate branding and production for organisations across Nigeria</span>
           <a href={SITE.phoneHref} className="flex items-center gap-1.5 font-semibold text-white hover:underline">
-            <PhoneIcon className="size-3.5" /> Call to order: {SITE.phone}
+            <PhoneIcon className="size-3.5" /> Discuss your project: {SITE.phone}
           </a>
         </div>
       </div>
@@ -31,7 +30,7 @@ export async function SiteHeader() {
               id="site-search"
               name="q"
               type="search"
-              placeholder="Search business cards, banners, ID cards…"
+              placeholder="Search products and materials"
               className="w-full bg-transparent px-3 py-2.5 text-sm outline-none"
             />
             <button type="submit" className="m-1 rounded-full bg-brand px-4 py-1.5 text-sm font-semibold text-white hover:bg-brand-strong">
@@ -46,22 +45,23 @@ export async function SiteHeader() {
           </a>
           <AccountLink />
           <CartLink />
+          <Link href="/request-quote" className="btn-primary whitespace-nowrap px-3 py-2 text-xs sm:px-5 sm:text-sm">
+            <span className="sm:hidden">Get a quote</span>
+            <span className="hidden sm:inline">Request a Corporate Quote</span>
+          </Link>
         </div>
       </div>
 
-      <nav aria-label="Categories" className="hidden border-t border-line md:block">
-        <ul className="container-page flex h-11 items-center gap-6 overflow-hidden text-sm font-medium text-muted">
-          <li className="whitespace-nowrap">
-            <Link href="/categories" className="font-semibold text-ink hover:text-brand">All categories</Link>
-          </li>
-          {categories.slice(0, 5).map((c) => (
-            <li key={c.id} className="whitespace-nowrap">
-              <Link href={`/category/${c.slug}`} className="hover:text-ink">{c.name.replace(/ Branding$/, "")}</Link>
+      <nav aria-label="Main" className="hidden border-t border-line md:block">
+        <ul className="container-page flex h-11 items-center gap-6 overflow-x-auto text-sm font-medium text-muted [scrollbar-width:none]">
+          {SERVICES.map((service) => (
+            <li key={service.slug} className="whitespace-nowrap">
+              <Link href={`/services/${service.slug}`} className="hover:text-plum">{service.name.replace(/^Corporate & Institutional Branding$/, "Corporate Branding").replace(/ Production$/, "").replace(/^Corporate Merchandise & Apparel$/, "Merchandise & Apparel").replace(/ & Campaign/, "")}</Link>
             </li>
           ))}
-          <li className="ml-auto whitespace-nowrap">
-            <Link href="/how-it-works" className="hover:text-ink">How ordering works</Link>
-          </li>
+          <li className="ml-auto whitespace-nowrap"><Link href="/categories" className="hover:text-ink">Products</Link></li>
+          <li className="whitespace-nowrap"><Link href="/about" className="hover:text-ink">About us</Link></li>
+          <li className="whitespace-nowrap"><Link href="/contact" className="hover:text-ink">Contact</Link></li>
         </ul>
       </nav>
     </header>

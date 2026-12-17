@@ -1,11 +1,15 @@
 export const SITE = {
   name: "Barny Branding Co.",
   url: "https://www.barny.online",
-  tagline: "Printing, signage, apparel and promotional branding for organisations across Nigeria.",
+  tagline: "A corporate branding and production partner for businesses, institutions and organisations across Nigeria.",
   phone: "0815 700 8833",
   phoneHref: "tel:+2348157008833",
   email: "barnybranding@gmail.com",
   foundedYear: 2018,
+  // Shown on the site only once filled in. WhatsApp: international digits,
+  // e.g. "2348000000000". LinkedIn: the full page address.
+  whatsapp: "" as string,
+  linkedin: "" as string,
 } as const;
 
 export const SUPABASE_URL = "https://yrazvsrgiawfdhsailyj.supabase.co";

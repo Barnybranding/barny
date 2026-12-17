@@ -88,11 +88,11 @@ export function AddToQuote({ product }: Props) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" className="btn-primary gap-2 px-8"><CartIcon className="size-5" /> Add to quote cart</button>
+        <button type="submit" className="btn-primary gap-2 px-8"><CartIcon className="size-5" /> Add to enquiry list</button>
         {added && (
           <p role="status" className="flex items-center gap-2 text-sm font-semibold text-success">
             <CheckIcon className="size-4" /> Added.{" "}
-            <Link href="/cart" className="text-plum underline">View quote cart</Link>
+            <Link href="/cart" className="text-plum underline">View enquiry list</Link>
           </p>
         )}
       </div>

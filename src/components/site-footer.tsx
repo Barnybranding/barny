@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCategories } from "@/lib/catalogue";
 import { SITE } from "@/lib/site";
+import { SERVICES } from "@/lib/services";
 import { MailIcon, PhoneIcon } from "./icons";
 
 export async function SiteFooter() {
@@ -21,9 +22,19 @@ export async function SiteFooter() {
           </ul>
         </div>
 
-        <div className="md:col-span-2">
-          <p className="text-sm font-semibold text-white">Shop by category</p>
-          <ul className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+        <div>
+          <p className="text-sm font-semibold text-white">Services</p>
+          <ul className="mt-4 space-y-2 text-sm">
+            {SERVICES.map((s) => (
+              <li key={s.slug}><Link href={`/services/${s.slug}`} className="hover:text-white">{s.name}</Link></li>
+            ))}
+            <li><Link href="/request-quote" className="font-semibold text-brand hover:text-white">Request a corporate quote</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <p className="text-sm font-semibold text-white">Products</p>
+          <ul className="mt-4 space-y-2 text-sm">
             {categories.map((c) => (
               <li key={c.id}><Link href={`/category/${c.slug}`} className="hover:text-white">{c.name}</Link></li>
             ))}
@@ -37,6 +48,8 @@ export async function SiteFooter() {
             <li><Link href="/how-it-works" className="hover:text-white">How ordering works</Link></li>
             <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
             <li><Link href="/account" className="hover:text-white">My account</Link></li>
+            {SITE.linkedin && <li><a href={SITE.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-white">LinkedIn</a></li>}
+            {SITE.whatsapp && <li><a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener noreferrer" className="hover:text-white">WhatsApp</a></li>}
           </ul>
           <p className="mt-6 text-sm font-semibold text-white">Policies</p>
           <ul className="mt-3 space-y-2 text-sm">

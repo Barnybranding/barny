@@ -4,11 +4,19 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 
 export const metadata: Metadata = {
   title: "About us",
-  description: "Barny Branding Co. helps businesses, schools, churches and event teams turn ideas into clear, professional brand experiences.",
+  description: "Barny Branding Co. is a corporate branding and production partner for businesses, schools, institutions and organisations in Nigeria.",
   alternates: { canonical: "/about" },
 };
 
 const sections = [
+  {
+    title: "Our mission",
+    text: "To help organisations look as capable as they are, with branding and production that is consistent, well made and delivered when promised.",
+  },
+  {
+    title: "Who we work with",
+    text: "Companies, schools and educational institutions, government and public bodies, non-profits, religious organisations and event organisers.",
+  },
   {
     title: "What we do",
     text: "Strategic branding, commercial printing, indoor and outdoor signage, corporate stationery, product packaging, promotional gifts, branded apparel, vehicle branding, event and exhibition branding, ID materials and custom brand activation projects.",
@@ -29,8 +37,8 @@ export default function AboutPage() {
       <Breadcrumbs items={[{ name: "About us", href: "/about" }]} />
       <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">About Barny Branding Co.</h1>
       <p className="mt-4 text-lg leading-relaxed text-muted">
-        Since 2018 we have helped businesses, schools, churches, organisations and event teams turn ideas into clear, professional and
-        memorable brand experiences.
+        A corporate branding and production partner. Since 2018 we have helped businesses, schools, churches, organisations and event
+        teams present themselves clearly and consistently.
       </p>
       <div className="mt-10 space-y-8">
         {sections.map((s) => (
@@ -41,8 +49,8 @@ export default function AboutPage() {
         ))}
       </div>
       <div className="mt-10 flex flex-wrap gap-3">
-        <Link href="/categories" className="btn-primary">Browse products</Link>
-        <Link href="/contact" className="btn-secondary">Contact us</Link>
+        <Link href="/request-quote" className="btn-primary">Request a corporate quote</Link>
+        <Link href="/services" className="btn-secondary">Our services</Link>
       </div>
     </div>
   );

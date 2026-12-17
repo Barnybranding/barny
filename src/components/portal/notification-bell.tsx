@@ -37,6 +37,7 @@ export function NotificationBell({ orderHref }: { orderHref: (orderId: string) =
     if (!n.read_at) { await markRead(n.id).catch(() => {}); refreshCount(); }
     setOpen(false);
     if (n.order_id) router.push(orderHref(n.order_id));
+    else if (n.type.startsWith("enquiry_")) router.push("/admin/enquiries");
   }
 
   return (

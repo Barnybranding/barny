@@ -6,7 +6,7 @@ import type { OrderItem } from "@/lib/portal/types";
 import { CartIcon } from "@/components/icons";
 import { Alert } from "./ui";
 
-// "Order again": copies a past order's items into the quote cart.
+// "Order again": copies a past order's items into the enquiry list.
 export function ReorderButton({ items }: { items: Pick<OrderItem, "product_name" | "quantity">[] }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ReorderResult | null>(null);
@@ -32,7 +32,7 @@ export function ReorderButton({ items }: { items: Pick<OrderItem, "product_name"
         <div className="max-w-sm text-right text-sm">
           {result.added > 0 && (
             <p className="font-semibold text-success">
-              Added {result.added} item{result.added === 1 ? "" : "s"} to your quote cart. <Link href="/cart" className="text-plum underline">Review and send</Link>
+              Added {result.added} item{result.added === 1 ? "" : "s"} to your enquiry list. <Link href="/cart" className="text-plum underline">Review and send</Link>
             </p>
           )}
           {result.missing.length > 0 && (

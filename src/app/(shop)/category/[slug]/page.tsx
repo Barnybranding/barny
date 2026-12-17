@@ -35,7 +35,7 @@ async function CategoryContent({ params }: Pick<PageProps<"/category/[slug]">, "
       <div className={`mt-4 rounded-2xl p-5 sm:p-8 ${look.panel}`}>
         <h1 className={`text-3xl font-extrabold tracking-tight sm:text-4xl ${look.title}`}>{category.name}</h1>
         <p className={`mt-2 max-w-2xl font-medium ${look.sub}`}>
-          {category.description ?? `${products.length} products. Add what you need to your quote cart and our team will confirm specifications and price.`}
+          {category.description ?? `${products.length} products. Add what you need to your enquiry list and our team will confirm specifications and price.`}
         </p>
         <div className="mt-6 sm:mt-8">
           <ProductGrid products={products} priorityCount={4} />

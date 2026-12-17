@@ -11,11 +11,11 @@ export const metadata: Metadata = {
 const steps = [
   {
     title: "Choose your products",
-    text: "Browse by category or search. On each product, set the quantity and add details such as size, colours or wording, then add it to your quote cart. Combine as many products as you need.",
+    text: "Browse by category or search. On each product, set the quantity and add details such as size, colours or wording, then add it to your enquiry list. Combine as many products as you need.",
   },
   {
     title: "Send one quote request",
-    text: "Open your quote cart, review the items, sign in, and add your delivery address and the date you need them by. There is no payment at this stage.",
+    text: "Open your enquiry list, review the items, sign in, and add your delivery address and the date you need them by. There is no payment at this stage.",
   },
   {
     title: "Agree the details with an agent",

@@ -8,11 +8,11 @@ const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: `${SITE.name} | Custom printing, signage & branded merchandise in Nigeria`,
+    default: `${SITE.name} | Corporate branding & commercial printing in Nigeria`,
     template: `%s | ${SITE.name}`,
   },
   description:
-    "Order business cards, banners, ID cards, branded apparel, signage and promotional gifts. Request a quote online and agree the price with our team.",
+    "Corporate branding, commercial print production, signage and bulk branded merchandise for businesses, schools and institutions in Nigeria.",
   openGraph: { type: "website", siteName: SITE.name, locale: "en_NG", images: ["/images/hero-branding.jpg"] },
   twitter: { card: "summary_large_image" },
 };

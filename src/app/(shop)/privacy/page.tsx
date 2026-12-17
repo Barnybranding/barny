@@ -14,7 +14,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy Policy"
       path="/privacy"
-      updated="3 December 2026"
+      updated="17 December 2026"
       intro={<p>{SITE.name} (&ldquo;we&rdquo;, &ldquo;us&rdquo;) takes your privacy seriously. This page explains what personal information we collect when you use this website, why we collect it, who helps us handle it, and the choices you have. We handle personal data in line with the Nigeria Data Protection Act 2023.</p>}
       sections={[
         {
@@ -27,9 +27,10 @@ export default function PrivacyPage() {
             <ul>
               <li><strong>Account details:</strong> your name, email address, phone number (if you give it), organisation and delivery address, and your password (stored in a protected, scrambled form that we cannot read).</li>
               <li><strong>Orders and conversations:</strong> the products, quantities and specifications you request, prices and charges, messages you exchange with our team, and any files you attach such as logos, artwork or photos.</li>
+              <li><strong>Corporate quote enquiries:</strong> if you use the quote request form, your organisation, name, email, phone, project details and any file you attach. No account is created.</li>
               <li><strong>Payment notices:</strong> when you tell us you have paid by bank transfer, the amount, any note you add and any screenshot of the transfer you attach. We do not collect card numbers or banking passwords.</li>
               <li><strong>Technical information:</strong> your IP address, browser and device type, and the pages and actions needed to keep the site working and secure.</li>
-              <li><strong>Browser storage:</strong> we keep your sign-in session and your quote cart in your browser&apos;s storage so you stay signed in and do not lose your cart. Our security check (see below) may also set a cookie to confirm that you are not a bot.</li>
+              <li><strong>Browser storage:</strong> we keep your sign-in session and your enquiry list in your browser&apos;s storage so you stay signed in and do not lose your list. Our security check (see below) may also set a cookie to confirm that you are not a bot.</li>
             </ul>
           ),
         },

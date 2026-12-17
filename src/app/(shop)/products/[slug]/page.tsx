@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getAllProducts, getProduct, getRelatedProducts, priceLabel, turnaroundLabel } from "@/lib/catalogue";
@@ -80,10 +81,15 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
             product={{ id: product.id, slug: product.slug, name: product.name, image: product.image, categoryName: product.categoryName, minQuantity: product.minQuantity }}
           />
 
+          <p className="mt-4 text-sm text-muted">
+            Ordering in bulk or as part of a larger project?{" "}
+            <Link href={`/request-quote?product=${encodeURIComponent(product.name)}`} className="font-semibold text-plum underline">Request a corporate quote</Link>
+          </p>
+
           <div className="mt-8 rounded-[var(--radius-card)] bg-plum-soft p-5 text-sm leading-relaxed text-ink">
             <p className="font-semibold">How pricing works</p>
             <p className="mt-1 text-muted">
-              Price depends on size, material, quantity and finishing. Add this to your quote cart with your details; an agent confirms the
+              Price depends on size, material, quantity and finishing. Add this to your enquiry list with your details; an agent confirms the
               specification and sends your price before anything is produced.
             </p>
           </div>

@@ -40,7 +40,7 @@ export default function OrdersPage() {
           <SkeletonRows rows={3} height="h-28" />
         ) : orders.length === 0 ? (
           <EmptyState title="No orders yet">
-            <p>Add products to your quote cart and send a request — it will appear here with its own chat.</p>
+            <p>Add products to your enquiry list and send a request — it will appear here with its own chat.</p>
             <Link href="/categories" className="btn-primary mt-5">Browse products</Link>
           </EmptyState>
         ) : (

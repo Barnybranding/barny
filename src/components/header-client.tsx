@@ -37,7 +37,7 @@ export function CartLink() {
   return (
     <Link href="/cart" className="relative flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold hover:bg-page">
       <CartIcon />
-      <span className="hidden lg:inline">Quote cart</span>
+      <span className="hidden xl:inline">Enquiry list</span>
       {count > 0 && (
         <span className="absolute -top-0.5 left-6 grid min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">
           {count}
@@ -53,9 +53,9 @@ export function MobileNav() {
   const signedIn = useSignedIn();
   const items = [
     { href: "/", label: "Home", icon: HomeIcon, active: pathname === "/" },
-    { href: "/categories", label: "Categories", icon: GridIcon, active: pathname.startsWith("/categor") },
-    { href: "/search", label: "Search", icon: SearchIcon, active: pathname.startsWith("/search") },
-    { href: "/cart", label: "Cart", icon: CartIcon, active: pathname === "/cart", badge: count },
+    { href: "/services", label: "Services", icon: GridIcon, active: pathname.startsWith("/services") },
+    { href: "/categories", label: "Products", icon: SearchIcon, active: pathname.startsWith("/categor") || pathname.startsWith("/search") },
+    { href: "/cart", label: "Enquiry", icon: CartIcon, active: pathname === "/cart", badge: count },
   ];
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
